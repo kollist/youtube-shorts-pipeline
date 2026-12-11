@@ -258,8 +258,55 @@ def _story_characters(series: dict) -> dict:
     return {name: {**VOICES[c["voice"]], "look": c["look"]} for name, c in series["characters"].items()}
 
 
+def _build_anthology_story(series: dict, number: int, ep: dict) -> dict:
+    """An episode of the Moroccan anthology (الخُبِّيرْ) from pasted JSON: any speakers, optional per-line `voice_text` (tashkeel, for ElevenLabs),
+    optional `ambience` / per-scene `sounds`. Spoken audio is recorded by hand, so `narration.mp3` goes next to story.json afterwards."""
+    plan = series["arc"][number - 1]
+    raw = [sc for sc in (ep.get("scenes") or []) if sc.get("image_prompt") and any(isinstance(ln.get("text"), str) and ln["text"].strip() for ln in sc.get("lines", []))]
+    scenes, who_seen = [], ["Narrator"]
+    for i, sc in enumerate(raw[:17]):
+        lines = []
+        for ln in sc["lines"]:
+            if not (isinstance(ln.get("text"), str) and ln["text"].strip()):
+                continue
+            who = ln.get("who") or "Narrator"
+            if who not in who_seen:
+                who_seen.append(who)
+            item = {"who": who, "text": ln["text"].strip()}
+            if isinstance(ln.get("voice_text"), str) and ln["voice_text"].strip():
+                item["voice_text"] = ln["voice_text"].strip()
+            lines.append(item)
+        prompt = sc["image_prompt"] if "{style}" in sc["image_prompt"] else sc["image_prompt"].rstrip(". ") + ", {style}"
+        scene = {"image": f"images/scene{i + 1}.png", "min_seconds": float(sc.get("min_seconds") or 3.0),
+                 "kind": "intro" if i == 0 else "rule", "rule_no": 1 if i else 0, "label": "",
+                 "image_prompt": prompt, "lines": lines}
+        if sc.get("sounds"):
+            scene["sounds"] = sc["sounds"]
+        scenes.append(scene)
+    if len(scenes) < SCENES_MIN:
+        raise RuntimeError(f"Only {len(scenes)} usable scenes (each needs an image_prompt and at least one line; need {SCENES_MIN}+).")
+    cl = series.get("closing")
+    if cl and scenes and cl["text"] not in scenes[-1]["lines"][-1]["text"]:                  # the signature closing formula, always the very last words
+        scenes[-1]["lines"][-1]["text"] = scenes[-1]["lines"][-1]["text"].rstrip() + " " + cl["text"]
+        if scenes[-1]["lines"][-1].get("voice_text"):
+            scenes[-1]["lines"][-1]["voice_text"] = scenes[-1]["lines"][-1]["voice_text"].rstrip() + " " + cl["voice_text"]
+    title = ep.get("title") or plan["title"]
+    parts = [p.strip() for p in title.split(":", 1)]
+    return {"title": title, "format": "arabic", "voice_engine": "file", "language": "ar", "title_lines": parts if len(parts) == 2 else [title],
+            "audience": "horror", "style": series["style"], "tape_label": series.get("tape_label", ""), "music": {"mood": series["music_mood"]},
+            "motion": "pan", "caption_colors": {}, "caption_size": 84, "caption_words": 3, "poster_tag": ep.get("poster_tag", ""),
+            "post_caption": ep.get("post_caption", ""), "summary": ep.get("summary", ""), "scare_profile": "quiet",
+            "picture_style": "street", "tape_no": number, "cliffhanger": "",
+            "characters": {w: {"voice": "clone", "rate": "+0%", "pitch": "+0Hz", "look": ""} for w in who_seen},
+            "dialect": "darija", "question_spoken": False, "ending": "resolved", "finale_type": "narrator_is_it", "design": "medina", "badge_label": series.get("badge_label", ""),
+            "ambience": ep.get("ambience") or {"room": False, "dogs": 0, "cats": 0}, "series": series["slug"], "episode": number,
+            "scenes": scenes}
+
+
 def build_episode_story(series: dict, number: int, ep: dict) -> dict:
     """Validates an episode written by anyone (the model, you, an outside AI) and turns it into a story.json dict."""
+    if series.get("design") == "medina":                # the Darija anthology: no fixed cast, recorded voice, own look
+        return _build_anthology_story(series, number, ep)
     plan = series["arc"][number - 1]
     names = list(series["characters"])
     narrator = names[0]
@@ -286,6 +333,8 @@ def save_episode(slug: str, number: int, ep: dict) -> Path:
     series = _read(STORIES_DIR / slug / "series.json")
     story = build_episode_story(series, number, ep)
     ep_dir = STORIES_DIR / slug / "episodes" / f"ep{number:02d}"
+    if (ep_dir / "narration.mp3").exists():
+        raise RuntimeError(f"Episode {number} already has a recorded narration - saving over it would break the sync. Pick another episode number or delete its narration.mp3 first.")
     _write(ep_dir / "story.json", story)
     words = sum(len(ln["text"].split()) for s in story["scenes"] for ln in s["lines"])
     print(f"[series] Episode {number} saved: {len(story['scenes'])} scenes, {words} spoken words (about {words / 2.3:.0f}s of speech).")
@@ -306,7 +355,8 @@ def episode_prompt(slug: str, number: int) -> dict:
                         "characters": {k: {"role": v.get("role"), "look": v["look"]} for k, v in series["characters"].items()}}, ensure_ascii=False)
     user = (f"SERIES BIBLE: {bible}\n\nWHAT HAPPENED SO FAR:\n" + ("\n".join(previous) or "Nothing - episode 1: the hook must introduce the whole concept.")
             + f"\n\nWRITE EPISODE {number} of {len(series['arc'])}: '{plan['title']}'\nPlanned content: {plan['summary']}\nIt must END on: {plan['cliffhanger']}")
-    return {"system": EPISODE_SYSTEM, "user": user}
+    system = EPISODE_SYSTEM + ("\n\nOVERRIDE FOR THIS SERIES - IGNORE the rules-list, twist and viewer-question instructions above:\n" + series["method"] if series.get("method") else "")
+    return {"system": system, "user": user}
 
 
 def write_episode(slug: str, number: int, style_ref: str = "") -> Path:
@@ -454,6 +504,9 @@ def archive_posted(ep_dir, results: dict) -> list[str]:
 def render_episode(slug: str, number: int, motion: str | None = None, cancel_event=None) -> Path:
     """Renders the finished video for an episode: a tape for SCP series, the narrated animated story for the rest."""
     ep = episode_dir(slug, number)
+    if _read(STORIES_DIR / slug / "series.json").get("format") == "wara":     # وراء الباب: recorded ElevenLabs voice, own look
+        from wara_video import build_wara_video
+        return build_wara_video(str(ep), cancel_event=cancel_event)
     if is_scp(_read(STORIES_DIR / slug / "series.json")) or _read(STORIES_DIR / slug / "series.json").get("format") == "arabic":
         from horror_video import build_horror_video
         return build_horror_video(str(ep))

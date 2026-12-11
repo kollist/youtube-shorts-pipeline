@@ -28,11 +28,15 @@ DEFAULTS = {
     "enabled": False,
     "handle": "kadclipper",
     "cta": "FOR MORE GTA 6",
+    "gta_tag": True,                         # the small "GTA 6" tag under the handle (and the GTA 6 call to action); off for clips about something else
     "account": "kadclipper",                 # the dashboard account that posts these clips (accounts.py)
     "pink": [255, 52, 150], "orange": [255, 154, 40], "cyan": [38, 224, 232],
     "video_y": -30,                          # the clip's centre sits this many pixels above the frame centre
     "caption_margin_v": 560,                 # captions: distance from the bottom edge (under the clip, above the phone buttons)
-    "title_margin_v": 415,                   # the hook line: distance from the top edge
+    "title_margin_v": 415,
+    "layout": "normal",                      # "normal" = the whole clip in the middle | "split" = the streamer's face cam zoomed on top, the game zoomed below (wide clips only)
+    "facecam": [0.0, 0.425, 0.2, 0.225],     # where the face cam sits in the source frame: x, y, width, height as fractions (IShowSpeed's: the left edge, a little above the middle)
+    "game_crop": [0.2, 0.09, 0.8, 0.82],     # the part of the source frame shown as the game in the split layout (x, y, width, height); it starts right of the face cam so the cam is not shown twice                   # the hook line: distance from the top edge
 }
 
 _FONTS = ["/System/Library/Fonts/Supplemental/Impact.ttf", "/System/Library/Fonts/Supplemental/Arial Black.ttf", "/System/Library/Fonts/HelveticaNeue.ttc"]
@@ -98,7 +102,7 @@ def _pill(text: str, font, c0, c1, pad_x=46, pad_y=22, sub: str | None = None) -
 
 def overlay_paths(cfg: dict) -> tuple[Path, Path]:
     """(the always-on overlay, the end card), drawn once per setting."""
-    key = re.sub(r"\W+", "_", f"{cfg['handle']}_{cfg['cta']}_{cfg['pink']}_{cfg['orange']}_{cfg['cyan']}_{cfg['video_y']}")
+    key = re.sub(r"\W+", "_", f"{cfg['handle']}_{cfg['cta']}_{cfg['pink']}_{cfg['orange']}_{cfg['cyan']}_{cfg['video_y']}_{cfg['gta_tag']}")
     CACHE.mkdir(parents=True, exist_ok=True)
     ui, end = CACHE / f"ui_{key}.png", CACHE / f"end_{key}.png"
     if ui.exists() and end.exists():
@@ -108,9 +112,10 @@ def overlay_paths(cfg: dict) -> tuple[Path, Path]:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     pill = _pill("@" + cfg["handle"].upper(), _font(58), pink, orange)
     im.alpha_composite(pill, ((W - pill.width) // 2, 215))
-    tag = _pill("GTA 6", _font(40), (24, 16, 54), (40, 22, 80), pad_x=30, pad_y=12)
-    d = ImageDraw.Draw(tag); d.rounded_rectangle([0, 0, tag.width - 1, tag.height - 1], radius=tag.height // 2, outline=cyan + (255,), width=3)
-    im.alpha_composite(tag, ((W - tag.width) // 2, 215 + pill.height + 16))
+    if cfg.get("gta_tag", True):
+        tag = _pill("GTA 6", _font(40), (24, 16, 54), (40, 22, 80), pad_x=30, pad_y=12)
+        d = ImageDraw.Draw(tag); d.rounded_rectangle([0, 0, tag.width - 1, tag.height - 1], radius=tag.height // 2, outline=cyan + (255,), width=3)
+        im.alpha_composite(tag, ((W - tag.width) // 2, 215 + pill.height + 16))
     im.save(ui)
     # --- the last 2.5 seconds: the follow card, under the clip
     ev = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ev)
@@ -119,7 +124,7 @@ def overlay_paths(cfg: dict) -> tuple[Path, Path]:
     d.text((W // 2, cy + 82), "FOLLOW", font=_font(96), fill=(255, 255, 255, 255), anchor="mm")
     handle = _pill("@" + cfg["handle"].upper(), _font(66), pink, orange, pad_x=44, pad_y=16)
     ev.alpha_composite(handle, ((W - handle.width) // 2, cy + 130))
-    d.text((W // 2, cy + 280), cfg["cta"], font=_font(46), fill=cyan + (255,), anchor="mm")
+    d.text((W // 2, cy + 280), cfg["cta"] if cfg.get("gta_tag", True) else "FOR MORE CLIPS", font=_font(46), fill=cyan + (255,), anchor="mm")
     ev.save(end)
     return ui, end
 
@@ -128,17 +133,36 @@ def hex_color(rgb) -> str:
     return "0x%02X%02X%02X" % tuple(rgb)
 
 
-def filter_chain(cfg: dict, duration: float) -> tuple[str, list[str], str]:
+SHORT_BOX = (640, 1138, 580)      # an already-vertical short is shrunk into this box (width, height, top edge) so the pill, the hook line, the captions and the follow card still fit around it
+
+
+def filter_chain(cfg: dict, duration: float, box: tuple | None = None) -> tuple[str, list[str], str]:
     """Returns (filter_complex up to the picture with every overlay, the extra ffmpeg input args, the output label).
     Inputs: 0 = the clip, 1 = the always-on overlay, 2 = the end card."""
     ui, end = overlay_paths(cfg)
     extra = ["-loop", "1", "-t", f"{duration:.2f}", "-i", str(ui), "-loop", "1", "-t", f"{duration:.2f}", "-i", str(end)]
     start_cta = max(0.5, duration - 2.5)
+    if cfg.get("layout") == "split" and not box:                    # face cam on top, game below: two zoomed crops of the same frame, each filling half the free area
+        fx, fy, fw, fh = [float(v) for v in cfg["facecam"]]
+        PH, TOP = 620, 360
+        gx, gy, gw, gh = [float(v) for v in cfg["game_crop"]]
+        base = (
+            f"[0:v]split=3[c_bg][c_face][c_game];"
+            f"[c_bg]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:3,eq=brightness=-0.18:saturation=0.9[bg];"
+            f"[c_face]crop=iw*{fw}:ih*{fh}:iw*{fx}:ih*{fy},hqdn3d=1.5:1.5:3:3,scale={W*2}:-2:flags=lanczos,scale={W}:{PH}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{PH},unsharp=5:5:0.7:5:5:0.0,eq=contrast=1.05:saturation=1.06[face];"
+            f"[c_game]crop=iw*{gw}:ih*{gh}:iw*{gx}:ih*{gy},scale={W}:{PH}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{PH}[game];"
+            f"[bg][face]overlay=0:{TOP}[b1];[b1][game]overlay=0:{TOP + PH},setsar=1[base];")
+        chain = (base + f"[base][1:v]overlay=0:0[with_ui];[with_ui][2:v]overlay=0:0:enable='gte(t,{start_cta:.2f})'[with_end];"
+                 f"color=c={hex_color(cfg['pink'])}:s={W}x14:r=30:d={max(duration, 0.1):.2f}[bar];"
+                 f"[with_end][bar]overlay=x='-W+W*t/{max(duration, 0.1):.2f}':y=H-14:eval=frame[stacked]")
+        return chain, extra, "stacked"
     chain = (
         f"[0:v]split[c_bg][c_fg];"
         f"[c_bg]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:3,eq=brightness=-0.18:saturation=0.9[bg];"
-        f"[c_fg]scale={W}:-2[fg];"
-        f"[bg][fg]overlay=0:(H-h)/2+({cfg['video_y']}),setsar=1[base];"
+        + (f"[c_fg]scale={box[0]}:{box[1]}:force_original_aspect_ratio=decrease:flags=lanczos[fg];"
+           f"[bg][fg]overlay=(W-w)/2:{box[2]}+({box[1]}-h)/2,setsar=1[base];" if box else
+           f"[c_fg]scale={W}:-2:flags=lanczos[fg];"
+           f"[bg][fg]overlay=0:(H-h)/2+({cfg['video_y']}),setsar=1[base];") +
         f"[base][1:v]overlay=0:0[with_ui];"
         f"[with_ui][2:v]overlay=0:0:enable='gte(t,{start_cta:.2f})'[with_end];"
         f"color=c={hex_color(cfg['pink'])}:s={W}x14:r=30:d={max(duration, 0.1):.2f}[bar];"
@@ -176,7 +200,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 def title_line(title: str, duration: float, max_chars: int = 24) -> str | None:
     """The hook line above the clip: upper case, at most 2 lines, shown for the whole clip."""
     from cut_clips import _format_ass_timestamp
-    words = re.sub(r"[{}\\]", "", (title or "").upper()).split()
+    plain = re.sub(r"[\u2190-\u2BFF\u3000-\u303F\uFE00-\uFE0F\u200D\U0001F000-\U0001FFFF]", "", title or "")      # the caption font has no emoji: they would show as empty boxes (they stay in the post title)
+    words = re.sub(r"[{}\\]", "", plain.upper()).split()
     lines, cur = [], ""
     for w in words:
         if cur and len(cur) + 1 + len(w) > max_chars:

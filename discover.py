@@ -73,7 +73,23 @@ STREAMER_CHANNELS = {
 }
 MIN_STREAM_SECONDS = 40 * 60
 _STREAM_CACHE: dict = {"at": 0.0, "videos": []}
-STREAM_CACHE_SECONDS = 600   # the YouTube API has a daily quota; don't refetch on every page view
+STREAM_CACHE_SECONDS = 180   # the YouTube API has a daily quota; don't refetch on every page view
+
+
+def _mark_live(vids: list[dict]) -> None:
+    """Streams that are on RIGHT NOW: YouTube reports their length as 0, so the 40-minute filter would drop them. Adds live=True, how long they have been
+    on (as duration_sec) and the viewers watching, for videos that have started and not ended."""
+    if not vids:
+        return
+    data = _api_get("videos", part="liveStreamingDetails", id=",".join(v["video_id"] for v in vids[:50]))
+    now = datetime.now(timezone.utc)
+    for it in data.get("items", []):
+        d = it.get("liveStreamingDetails") or {}
+        if d.get("actualStartTime") and not d.get("actualEndTime"):
+            v = next((x for x in vids if x["video_id"] == it["id"]), None)
+            if v is not None:
+                started = datetime.fromisoformat(d["actualStartTime"].replace("Z", "+00:00"))
+                v.update(live=True, duration_sec=int((now - started).total_seconds()), live_viewers=int(d.get("concurrentViewers") or 0))
 
 
 def _iso_duration_seconds(iso: str) -> int:
@@ -116,6 +132,12 @@ def discover_gta6(days: int = 14, per_query: int = 25, force: bool = False) -> l
             if GTA6_TITLE.search(sn["title"]) and not GTA6_JUNK.search(sn["title"]):
                 found.setdefault(vid, {"video_id": vid, "title": sn["title"], "published_at": sn["publishedAt"], "channel": sn["channelTitle"], "channel_id": sn["channelId"],
                                        "thumbnail": sn.get("thumbnails", {}).get("medium", {}).get("url", "")})
+    live_q = _api_get("search", part="snippet", q="GTA 6", type="video", eventType="live", order="viewCount", maxResults=15)
+    for it in live_q.get("items", []):
+        sn = it["snippet"]; vid = it["id"]["videoId"]; sn["title"] = html.unescape(sn["title"])
+        if GTA6_TITLE.search(sn["title"]) and not GTA6_JUNK.search(sn["title"]):
+            found.setdefault(vid, {"video_id": vid, "title": sn["title"], "published_at": sn["publishedAt"], "channel": sn["channelTitle"], "channel_id": sn["channelId"],
+                                   "thumbnail": sn.get("thumbnails", {}).get("medium", {}).get("url", "")})
     allowed = {c["id"] for c in allowed_channels()}
     for c in allowed_channels():
         for v in _recent_uploads(c["id"], max_results=15):
@@ -127,10 +149,11 @@ def discover_gta6(days: int = 14, per_query: int = 25, force: bool = False) -> l
         details = {i["id"]: i for i in _api_get("videos", part="contentDetails", id=ids).get("items", [])}
         for v in vids:
             v["duration_sec"] = _iso_duration_seconds(details.get(v["video_id"], {}).get("contentDetails", {}).get("duration", ""))
-        vids = _attach_stats([v for v in vids if v.get("duration_sec", 0) >= MIN_STREAM_SECONDS][:50])
+        _mark_live(vids)
+        vids = _attach_stats([v for v in vids if v.get("live") or v.get("duration_sec", 0) >= MIN_STREAM_SECONDS][:50])
     for v in vids:
         v.update(streamer=GTA6, url=f"https://www.youtube.com/watch?v={v['video_id']}", allowed=v.get("channel_id") in allowed)
-    vids.sort(key=lambda v: v["published_at"], reverse=True)
+    vids.sort(key=lambda v: (not v.get("live"), -datetime.fromisoformat(v["published_at"].replace("Z", "+00:00")).timestamp()))                  # live ones first
     _GTA_CACHE.update(at=time.time(), videos=vids)
     return vids
 
@@ -154,9 +177,10 @@ def discover_streams(streamer: str | None = None, per_channel: int = 50, force: 
                 details = {i["id"]: i for i in _api_get("videos", part="contentDetails", id=ids).get("items", [])}
                 for v in vids:
                     v["duration_sec"] = _iso_duration_seconds(details.get(v["video_id"], {}).get("contentDetails", {}).get("duration", ""))
-                collected.extend(v for v in vids if v["duration_sec"] >= MIN_STREAM_SECONDS)
+                _mark_live(vids)
+                collected.extend(v for v in vids if v.get("live") or v["duration_sec"] >= MIN_STREAM_SECONDS)
         collected = _attach_stats(collected)
-        collected.sort(key=lambda v: v["published_at"], reverse=True)
+        collected.sort(key=lambda v: (not v.get("live"), -datetime.fromisoformat(v["published_at"].replace("Z", "+00:00")).timestamp()))
         _STREAM_CACHE.update(at=time.time(), videos=collected)
     videos = _STREAM_CACHE["videos"]
     return [v for v in videos if streamer in (None, "", "all", v["streamer"])]

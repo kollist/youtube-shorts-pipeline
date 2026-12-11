@@ -21,6 +21,7 @@ import subprocess
 from pathlib import Path
 
 import accounts
+import captions
 import social_facebook
 import social_instagram
 import social_tiktok
@@ -95,13 +96,18 @@ def _post_one(name: str, video_path: str, title: str, description: str, privacy:
     lo, hi = getattr(module, "MIN_SECONDS", None), getattr(module, "MAX_SECONDS", None)
     if seconds is not None and ((hi and seconds > hi) or (lo and seconds < lo)):
         raise SocialError(f"{module.LABEL} needs a video between {lo} and {hi} seconds; this one is {seconds:.0f}s.")
+    cap_bytes = getattr(module, "MAX_BYTES", None)
+    if cap_bytes and Path(video_path).stat().st_size > cap_bytes:
+        raise SocialError(f"{module.LABEL} takes files up to {cap_bytes // 1048576} MB; this one is {Path(video_path).stat().st_size / 1048576:.0f} MB.")
     caption = (captions.get(name) or "").strip() or build_caption(title, description, name, category)
     return module.post(video_path, caption=caption[:LONG_CAPTION], title=(captions.get("youtube_title") or title), privacy=privacy, aigc=aigc)
 
 
 def post_clip(meta_path: str, platforms: list[str] | None = None, privacy: str = "public", delete_when_done: bool = True, account: str | None = None) -> dict:
     """Returns {"results": {platform: {"ok", "id", "url", "error", "skipped"}}, "all_ok", "deleted"}."""
-    with accounts.use(account):
+    # account=None means "keep whatever account the caller already selected" (the server wraps the call in accounts.use(...));
+    # resetting it to the default here made KadClipper clips post to the main/SCP accounts.
+    with accounts.use(account or accounts.current()):
         return _post_clip(meta_path, platforms, privacy, delete_when_done)
 
 
@@ -129,14 +135,22 @@ def _post_clip(meta_path: str, platforms: list[str] | None, privacy: str, delete
                 entry = {"id": r["video_id"], "url": r["url"]}
             else:
                 entry = _post_one(name, meta["video_path"], meta["title"], meta.get("description", ""), privacy,
-                                  bool(meta.get("aigc")), bool(meta.get("made_for_kids")), category="clips")
-                log_post({"platform": name, "post_id": entry["id"], "url": entry.get("url"), "title": meta["title"],
+                                  bool(meta.get("aigc")), bool(meta.get("made_for_kids")),
+                                  category=captions.category_for(text=f"{meta['title']} {meta.get('description', '')} {meta.get('source', '')}") if "gta" in
+                                  f"{meta['title']} {meta.get('description', '')} {meta.get('source', '')}".lower() else "clips")
+                log_post({"platform": name, "account": accounts.current(), "post_id": entry["id"], "url": entry.get("url"), "title": meta["title"],
                           **{k: meta[k] for k in ("source", "streamer", "mode", "hook_mechanic", "format") if k in meta}})
             fresh = load()
+            fresh.get("failed", {}).pop(name, None)
             fresh.setdefault("posted", {})[name] = {k: v for k, v in entry.items() if v is not None}
             meta_path.write_text(json.dumps(fresh, ensure_ascii=False, indent=2), encoding="utf-8")
             results[name] = {"ok": True, **entry}
         except Exception as e:  # one platform failing must not stop the others
+            try:                                              # remember WHY, so the clip card can show it after a reload
+                fresh = load(); fresh.setdefault("failed", {})[name] = str(e)[:300]
+                meta_path.write_text(json.dumps(fresh, ensure_ascii=False, indent=2), encoding="utf-8")
+            except OSError:
+                pass
             results[name] = {"ok": False, "error": str(e), "limit": type(e).__name__ == "YouTubeUploadLimitExceeded"}
 
     all_ok = bool(results) and all(r["ok"] for r in results.values())

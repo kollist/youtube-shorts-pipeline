@@ -97,6 +97,8 @@
       <div class="field checkbox-field">
         <label><input id="burn-captions" type="checkbox" checked /> Burn in captions (word-by-word karaoke style)</label>
         <label title="Blurred backdrop, the whole clip at full width, the channel handle on top, a progress bar, and a FOLLOW card for the last 2.5 seconds. Clips made with it post to the KadClipper account."><input id="clip-template-on" type="checkbox" /> KadClipper template: <input id="clip-template-handle" type="text" value="kadclipper" size="12" style="width:9em" /> (handle, no @)</label>
+        <label title="Shows the small GTA 6 tag under the handle and 'FOR MORE GTA 6' on the follow card. Untick for clips about something else."><input id="clip-template-gta" type="checkbox" checked /> GTA 6 header</label>
+        <label title="Streamer clips: the face cam zoomed at the top, the game zoomed below it. Needs the face cam in the left-middle of the frame (IShowSpeed's spot); other streamers' position is set in data/clip_template.json (facecam). Wide videos only."><select id="clip-template-layout"><option value="normal">Layout: whole clip</option><option value="split">Layout: face on top, game below</option></select></label>
       </div>
 
       <div class="field checkbox-field">
@@ -211,6 +213,16 @@
           <label for="input-download-url">Paste a YouTube URL to download it into input/ (no processing yet)</label>
           <input id="input-download-url" type="text" placeholder="https://www.youtube.com/watch?v=..." />
         </div>
+        <div class="field" style="flex:0 0 auto">
+          <label for="input-download-part">Take</label>
+          <select id="input-download-part" title="For a live stream that is still running, or a finished one: only the end of it">
+            <option value="">the whole video</option>
+            <option value="30">the last 30 min</option>
+            <option value="60">the last 60 min</option>
+            <option value="120">the last 2 hours</option>
+            <option value="180">the last 3 hours</option>
+          </select>
+        </div>
         <button id="input-download-btn" class="upload-btn" style="flex:0 0 auto;align-self:flex-end;padding:8px 16px">Download</button>
       </div>
 
@@ -287,6 +299,17 @@
         <button id="post-targets-test" class="pill-btn" title="Checks each connected platform's login without posting anything">Test connections</button>
         <div id="post-targets-note" class="field-hint"></div>
       </div>
+      <div id="short-add" class="post-targets">
+        <span class="post-targets-label">Add a short</span>
+        <input id="short-file" type="file" accept="video/*" />
+        <input id="short-url" type="text" placeholder="...or paste a video link (YouTube, TikTok, X...)" style="flex:1;min-width:220px" />
+        <input id="short-title" type="text" placeholder="Hook line (optional - written from what is said)" style="flex:1;min-width:200px" />
+        <label style="flex:0 0 auto;display:flex;gap:6px;align-items:center" title="The small GTA 6 tag under the handle and the GTA 6 call to action on the follow card"><input id="short-gta" type="checkbox" checked /> GTA 6 header</label>
+        <label style="flex:0 0 auto;display:flex;gap:6px;align-items:center" title="Streamer videos: the face cam zoomed on top, the game below (set for IShowSpeed's cam position). Wide videos only."><input id="short-split" type="checkbox" /> Face on top</label>
+        <label style="flex:0 0 auto;display:flex;gap:6px;align-items:center" title="Untick when the video already has its own subtitles"><input id="short-captions" type="checkbox" checked /> Captions</label>
+        <button id="short-add-btn" class="upload-btn" style="flex:0 0 auto;padding:8px 16px">Add to template</button>
+        <div id="short-status" class="field-hint">Puts a finished vertical short into the KadClipper template (smaller, with captions, handle and follow card). It joins the clips below.</div>
+      </div>
       <div id="clips" class="clips-grid"></div>
     </section>
   </div>
@@ -317,8 +340,9 @@
 
   <div class="page" id="page-analytics">
     <section class="panel" id="analytics-panel">
-      <h2>Analytics</h2>
-      <div id="analytics-content" class="analytics-content"></div>
+      <h2>Analytics <button id="an-refresh" class="pill-btn">Refresh numbers</button></h2>
+      <div id="an-note" class="field-hint"></div>
+      <div id="an-body"></div>
     </section>
   </div>
 </main>

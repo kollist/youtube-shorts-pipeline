@@ -114,7 +114,7 @@ function showPage(name) {
     loadFillerFiles();
     loadFillerDiscover();
   }
-  if (name === "analytics") loadAnalytics();
+  if (name === "analytics") { loadAnalytics(); }
   if (name === "series" && typeof loadSeries === "function") loadSeries();
   if (name === "daily" && typeof loadDaily === "function") loadDaily();
   if (name === "accounts" && typeof loadAccounts === "function") loadAccounts();
@@ -287,25 +287,27 @@ function buildStreamCard(v) {
   card.innerHTML = `
     <div class="stream-thumb">
       <img src="${escapeHtml(v.thumbnail)}" alt="" loading="lazy">
-      <span class="stream-badge">${formatStreamLength(v.duration_sec)}</span>
+      <span class="stream-badge">${v.live ? `<span class="live-dot"></span>LIVE · ${formatStreamLength(v.duration_sec)} so far` : formatStreamLength(v.duration_sec)}</span>
       <span class="stream-who">${escapeHtml(v.streamer)}</span>
       ${v.allowed ? `<span class="stream-ok" title="This channel is on your permission list (data/clip_channels.json)">permission ✓</span>` : ""}
     </div>
     <div class="discover-body">
       <div class="discover-title">${escapeHtml(v.title)}</div>
       <div class="discover-meta">
-        <span>${timeAgo(v.published_at)}</span>
+        <span>${v.live ? `${(v.live_viewers || 0).toLocaleString()} watching` : timeAgo(v.published_at)}</span>
         ${v.channel && v.streamer === "GTA 6" ? `<span>${escapeHtml(v.channel)}</span>` : ""}
         <span>${v.view_count.toLocaleString()} views</span>
         <span>${v.view_velocity.toLocaleString()}/day</span>
       </div>
+      ${v.live ? `<div class="live-pick">Take the last <select class="live-min"><option>30</option><option selected>60</option><option>120</option><option>180</option></select> minutes</div>` : ""}
       <div class="input-card-actions">
-        <button class="discover-use-btn primary-cta">Clip it</button>
-        <button class="pill-btn discover-download-btn">Download</button>
+        <button class="discover-use-btn primary-cta">${v.live ? "Clip the last minutes" : "Clip it"}</button>
+        <button class="pill-btn discover-download-btn">${v.live ? "Download that part" : "Download"}</button>
       </div>
     </div>`;
-  card.querySelector(".discover-use-btn").addEventListener("click", () => clipStream(v));
-  card.querySelector(".discover-download-btn").addEventListener("click", () => downloadDiscoveredVideo(v.url));
+  const liveUrl = () => v.live ? `${v.url}#live=${card.querySelector(".live-min").value}` : v.url;
+  card.querySelector(".discover-use-btn").addEventListener("click", () => clipStream(v.live ? { ...v, url: liveUrl() } : v));
+  card.querySelector(".discover-download-btn").addEventListener("click", () => downloadDiscoveredVideo(liveUrl()));
   return card;
 }
 
@@ -368,6 +370,10 @@ function useInputFile(file) {
   fileInput.style.display = "none"; // hidden while a server-side file is selected instead
   fileInput.value = "";
   selectedInputPath = file.path;
+  if (/_live_last|stream|gameplay|speed|kai/i.test(file.filename) && runModeEl.value !== "stream") {   // a stream recording: loud-moment mode, not "talking" (which transcribes everything and picks in-game dialogue)
+    runModeEl.value = "stream";
+    runModeEl.dispatchEvent(new Event("change"));
+  }
   selectedInputLabelEl.innerHTML = `Using <strong>${escapeHtml(file.filename)}</strong> from input/ - <a href="#" id="clear-selected-input">choose a different file</a>`;
   selectedInputLabelEl.style.display = "";
   document.getElementById("clear-selected-input").addEventListener("click", (e) => {
@@ -501,7 +507,8 @@ inputDownloadBtn.addEventListener("click", () => {
     logLine("[web] Paste a YouTube URL first.", "err");
     return;
   }
-  startDownload(url, "input");
+  const part = document.getElementById("input-download-part").value;       // "" = everything; else only the last N minutes (download.py: "...#live=N")
+  startDownload(part && !/#live=/.test(url) ? `${url}#live=${part}` : url, "input");
   inputDownloadUrlEl.value = "";
 });
 
@@ -893,6 +900,12 @@ async function openInputDetail(file) {
   if (file.has_transcript) {
     detailMaxClipsEl.style.display = "";
     detailPromptArea.innerHTML = `
+      <label for="detail-prompt-mode" style="margin-right:6px">Prompt for</label>
+      <select id="detail-prompt-mode" style="margin-right:10px">
+        <option value="auto">Automatic (how it was transcribed)</option>
+        <option value="stream">Livestream (loud moments, reactions)</option>
+        <option value="talk">Podcast / talking</option>
+      </select>
       <button class="pill-btn" id="detail-copy-system-btn">Copy system prompt</button>
       <button class="pill-btn" id="detail-copy-user-btn">Copy user prompt (transcript)</button>
     `;
@@ -907,7 +920,7 @@ async function openInputDetail(file) {
     const getPrompt = async () => {
       if (cachedPrompt) return cachedPrompt;
       const maxClips = parseInt(detailMaxClipsEl.value, 10) || 8;
-      const promptUrl = `/api/input-file/${encodeURIComponent(file.stem)}/prompt?max_clips=${maxClips}&min_duration=${minDur}&max_duration=${maxDur}`;
+      const promptUrl = `/api/input-file/${encodeURIComponent(file.stem)}/prompt?max_clips=${maxClips}&min_duration=${minDur}&max_duration=${maxDur}&mode=${document.getElementById("detail-prompt-mode").value}`;
       const res = await fetch(promptUrl);
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data.system !== "string" || typeof data.user !== "string") {
@@ -917,6 +930,7 @@ async function openInputDetail(file) {
       return cachedPrompt;
     };
     detailMaxClipsEl.oninput = () => { cachedPrompt = null; };
+    document.getElementById("detail-prompt-mode").onchange = () => { cachedPrompt = null; };
     document.getElementById("detail-copy-system-btn").addEventListener("click", (e) => {
       copyToClipboard(getPrompt().then((p) => p.system), e.currentTarget);
     });
@@ -1035,6 +1049,37 @@ function resetOutput() {
   Activity.reset();
 }
 
+function showCaptionPopup(title, caption) {          // a TikTok draft carries no caption: show it ready to copy
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  const box = document.createElement("div");
+  box.style.cssText = "background:#1b1b1f;color:#eee;border-radius:12px;padding:20px;max-width:520px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5)";
+  const h = document.createElement("div");
+  h.style.cssText = "font-weight:600;margin-bottom:10px";
+  h.textContent = "Paste this caption in the TikTok draft";
+  const sub = document.createElement("div");
+  sub.style.cssText = "font-size:12px;opacity:.7;margin-bottom:10px";
+  sub.textContent = title;
+  const ta = document.createElement("textarea");
+  ta.value = caption; ta.rows = 7; ta.readOnly = true;
+  ta.style.cssText = "width:100%;box-sizing:border-box;background:#101013;color:#eee;border:1px solid #333;border-radius:8px;padding:10px;font:inherit";
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:8px;margin-top:12px;justify-content:flex-end";
+  const copy = document.createElement("button");
+  copy.textContent = "Copy caption";
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(caption); copy.textContent = "Copied"; } catch (e) { ta.select(); document.execCommand("copy"); copy.textContent = "Copied"; }
+  };
+  const close = document.createElement("button");
+  close.textContent = "Close";
+  close.onclick = () => wrap.remove();
+  row.append(copy, close);
+  box.append(h, sub, ta, row);
+  wrap.append(box);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+  document.body.appendChild(wrap);
+}
+
 function logLine(text, cls) {
   const line = document.createElement("div");
   if (cls) line.className = cls;
@@ -1049,22 +1094,42 @@ function buildClipCard(clip, { track = true } = {}) {
   card.className = "clip-card";
 
   const durationSec = Math.round(clip.end - clip.start);
-  const alreadyUploaded = Boolean(clip.youtube_video_id);
+  const posted = { ...(clip.posted || {}) };
+  if (clip.youtube_video_id && !posted.youtube) posted.youtube = { id: clip.youtube_video_id };
+  const wanted = selectedPlatforms();
+  const missingPlatforms = wanted.filter((p) => !posted[p]);              // chosen platforms that this clip is not on yet
+  const alreadyUploaded = Boolean(Object.keys(posted).length) && missingPlatforms.length === 0;
+  const partlyUploaded = Boolean(Object.keys(posted).length) && missingPlatforms.length > 0;
+  const PLAT = { youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram" };
+  const META_MAX = { instagram: 900 };                      // Meta's real Reels limits (seconds) through the API
+  const tooLongFor = (p) => META_MAX[p] && durationSec > META_MAX[p];
+  const tooLongForMeta = Object.keys(META_MAX).some(tooLongFor);
+  const chips = Object.keys(PLAT).filter((p) => posted[p] || (clip.failed || {})[p] || wanted.includes(p)).map((p) => {
+    const ok = Boolean(posted[p]);
+    const why = ok ? (p === "tiktok" ? "draft in your TikTok inbox" : "posted") : ((clip.failed || {})[p] || (tooLongFor(p) ? `clip is over ${META_MAX[p]} s - ${PLAT[p]} reels take ${META_MAX[p]} s max` : "not posted yet"));
+    return `<span title="${escapeHtml(why)}" style="display:inline-block;margin:2px 6px 0 0;padding:2px 8px;border-radius:10px;font-size:11px;background:${ok ? "#1d3b2a" : "#3d2326"};color:${ok ? "#7be0a0" : "#ff9a9a"}">${ok ? "&#10003;" : "&#10007;"} ${PLAT[p]}</span>`;
+  }).join("");
+  const overFor = wanted.filter((p) => tooLongFor(p) && !posted[p]);
+  const metaWarn = overFor.length
+    ? `<div class="clip-meta" style="color:#ff9a9a">${durationSec}s is over ${overFor.map((p) => PLAT[p] + "'s " + META_MAX[p] + " s").join(" and ")} reel limit - ${overFor.length > 1 ? "they" : "it"} will refuse it. Trim it or untick ${overFor.length > 1 ? "them" : "it"}.</div>` : "";
+  const failedNote = Object.entries(clip.failed || {}).filter(([p]) => !posted[p]).map(([p, e]) => `<div class="clip-meta" style="color:#ff9a9a">${PLAT[p] || p} failed: ${escapeHtml(e)}</div>`).join("");
   const isSplitScreen = clip.format === "split_screen";
   card.innerHTML = `
     <video src="${clip.url}" controls preload="metadata"></video>
     <div class="clip-body">
       <div class="clip-title">${escapeHtml(clip.title)}</div>
       <div class="clip-meta">${durationSec}s &middot; ${escapeHtml(clip.video_path.split("/").pop())}${isSplitScreen ? " &middot; Split-screen" : ""}</div>
+      <div class="clip-status">${chips}</div>${failedNote}${metaWarn}
       <div class="clip-actions">
-        <select class="privacy-select" ${alreadyUploaded ? "disabled" : ""}>
+        <select class="privacy-select" ${alreadyUploaded || partlyUploaded ? "disabled" : ""}>
           <option value="public" selected>public</option>
           <option value="unlisted">unlisted</option>
           <option value="private">private</option>
         </select>
-        <button class="upload-btn${alreadyUploaded ? " uploaded" : ""}">${alreadyUploaded ? "Uploaded" : "Upload"}</button>
+        <a class="pill-btn download-btn" href="${clip.url}" download="${escapeHtml(clip.video_path.split("/").pop())}" title="Save this clip to your computer" style="text-decoration:none;display:inline-block">Download</a>
+        <button class="upload-btn${alreadyUploaded ? " uploaded" : ""}">${alreadyUploaded ? "Uploaded (view)" : partlyUploaded ? "Post to " + missingPlatforms.map((p) => PLAT[p]).join(" + ") : "Upload"}</button>
       </div>
-      ${!isSplitScreen && !alreadyUploaded
+      ${!isSplitScreen && !alreadyUploaded && !partlyUploaded
         ? `<div class="split-screen-row" style="margin-top:8px">
              <select class="filler-select"><option value="">Loading filler clips...</option></select>
              <button class="pill-btn split-screen-btn">Make split-screen version</button>
@@ -1077,7 +1142,18 @@ function buildClipCard(clip, { track = true } = {}) {
   const privacySelect = card.querySelector(".privacy-select");
 
   if (alreadyUploaded) {
-    uploadBtn.onclick = () => window.open(`https://www.youtube.com/watch?v=${clip.youtube_video_id}`, "_blank");
+    const firstUrl = Object.values(posted).map((r) => r.url).find(Boolean) || (clip.youtube_video_id ? `https://www.youtube.com/watch?v=${clip.youtube_video_id}` : "#");
+    uploadBtn.onclick = () => {
+      // Decide at click time, not at render time: the platform ticks may have changed (or loaded) since this card was drawn.
+      const missingNow = selectedPlatforms().filter((p) => !posted[p]);
+      if (missingNow.length) {
+        uploadBtn.onclick = null;
+        enqueueUpload(card, uploadBtn, privacySelect, clip);
+      } else {
+        window.open(firstUrl, "_blank");
+      }
+    };
+    uploadBtn.title = "Posted. Tick another platform above and click again to post there too; otherwise this opens the post.";
   } else {
     uploadBtn.addEventListener("click", () => {
       enqueueUpload(card, uploadBtn, privacySelect, clip);
@@ -1226,197 +1302,190 @@ async function loadExistingClips() {
 
 loadExistingClips();
 
-const analyticsContentEl = document.getElementById("analytics-content");
+const shortFileEl = document.getElementById("short-file");
+const shortTitleEl = document.getElementById("short-title");
+const shortAddBtn = document.getElementById("short-add-btn");
+const shortStatusEl = document.getElementById("short-status");
+shortAddBtn.addEventListener("click", async () => {
+  const file = shortFileEl.files[0];
+  const link = document.getElementById("short-url").value.trim();
+  if (!file && !link) { shortStatusEl.textContent = "Choose a video file or paste a link first."; return; }
+  shortAddBtn.disabled = true;
+  shortStatusEl.textContent = "Getting the video and building the clip (download, transcribe, captions, template) - a minute or two...";
+  try {
+    const form = new FormData();
+    if (file) form.append("file", file);
+    if (link) form.append("url", link);
+    form.append("title", shortTitleEl.value.trim());
+    form.append("captions", document.getElementById("short-captions").checked ? "1" : "0");
+    form.append("gta_tag", document.getElementById("short-gta").checked ? "1" : "0");
+    form.append("layout", document.getElementById("short-split").checked ? "split" : "normal");
+    const res = await fetch("/api/upload-short", { method: "POST", body: form });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "Could not build the clip");
+    const clip = await res.json();
+    addClipCard(clip);
+    shortStatusEl.textContent = `Added: ${clip.title}`;
+    shortFileEl.value = ""; shortTitleEl.value = ""; document.getElementById("short-url").value = "";
+  } catch (e) {
+    shortStatusEl.textContent = `Failed: ${e.message}`;
+  } finally {
+    shortAddBtn.disabled = false;
+  }
+});
 
-// Fixed categorical color per hook mechanic (matches select_clips.py's five
-// mechanics) - a stable identity color, not reassigned when a mechanic drops
-// out of view, and "unknown" gets no vivid hue since it's really an "Other"
-// bucket, not a named category.
-const MECHANIC_COLORS = {
-  open_loop: "var(--cat-1)",
-  contrarian: "var(--cat-2)",
-  stakes_or_numbers: "var(--cat-3)",
-  mid_action: "var(--cat-4)",
-  emotional_conflict: "var(--cat-5)",
-};
-function mechanicColor(mechanic) {
-  return MECHANIC_COLORS[mechanic] || "var(--cat-other)";
+// ---------------------------------------------------------------- Analytics: every episode, every platform (analytics_pull.py -> /api/analytics-data)
+const AN_PLATFORMS = [
+  { key: "youtube", label: "YouTube", color: "#ff5a5a" },
+  { key: "instagram", label: "Instagram", color: "#c86bff" },
+  { key: "facebook", label: "Facebook", color: "#4d8dff" },
+  { key: "tiktok", label: "TikTok", color: "#2ee6d0" },
+];
+
+function anNiceMax(v) {
+  if (v <= 10) return 10;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  return Math.ceil(v / p) * p;
 }
 
-// Local upload log (title, hook_mechanic, duration - things only we know,
-// since YouTube has no concept of "hook_mechanic") enriched with real
-// view/retention numbers from the YouTube Analytics API wherever available.
-// Falls back to local-only counts if that API isn't enabled/authorized yet.
-async function loadAnalytics() {
+function anLineChart(rows) {
+  const W = 900, H = 320, L = 46, R = 14, T = 16, B = 34;
+  const max = anNiceMax(Math.max(1, ...rows.flatMap((r) => AN_PLATFORMS.map((p) => r.views[p.key] || 0))));
+  const x = (i) => L + (rows.length === 1 ? 0 : (i * (W - L - R)) / (rows.length - 1));
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Views per episode and platform">`;
+  rows.forEach((r, i) => {                                       // the calm-style episodes get a faint band
+    if (r.style === "calm") svg += `<rect x="${x(i) - 11}" y="${T}" width="22" height="${H - T - B}" fill="rgba(255,255,255,.07)"/>`;
+  });
+  for (let g = 0; g <= 4; g++) {
+    const v = (max * g) / 4;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="rgba(255,255,255,.5)" font-size="11">${v}</text>`;
+  }
+  rows.forEach((r, i) => {
+    if (i % 2 === 0 || i === rows.length - 1) svg += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" fill="rgba(255,255,255,.5)" font-size="11">${r.n}</text>`;
+  });
+  AN_PLATFORMS.forEach((p) => {
+    let d = "", open = false;
+    rows.forEach((r, i) => {
+      const v = r.views[p.key];
+      if (v === undefined) { open = false; return; }
+      d += `${open ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)} `; open = true;
+    });
+    if (d) svg += `<path d="${d}" fill="none" stroke="${p.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    rows.forEach((r, i) => {
+      const v = r.views[p.key];
+      if (v !== undefined) svg += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.6" fill="${p.color}"><title>Episode ${r.n} (SCP-${r.scp}) - ${p.label}: ${v} views</title></circle>`;
+    });
+  });
+  return svg + `</svg>`;
+}
+
+function anStackChart(rows) {
+  const W = 900, H = 260, L = 46, R = 14, T = 12, B = 34;
+  const totals = rows.map((r) => AN_PLATFORMS.reduce((a, p) => a + (r.views[p.key] || 0), 0));
+  const max = anNiceMax(Math.max(1, ...totals));
+  const bw = Math.max(6, ((W - L - R) / rows.length) * 0.66);
+  const x = (i) => L + ((i + 0.5) * (W - L - R)) / rows.length;
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Total views per episode">`;
+  for (let g = 0; g <= 4; g++) {
+    const v = (max * g) / 4;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="rgba(255,255,255,.5)" font-size="11">${v}</text>`;
+  }
+  rows.forEach((r, i) => {
+    let acc = 0;
+    AN_PLATFORMS.forEach((p) => {
+      const v = r.views[p.key] || 0;
+      if (!v) return;
+      svg += `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y(acc + v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(acc) - y(acc + v)).toFixed(1)}" fill="${p.color}"><title>Episode ${r.n} - ${p.label}: ${v}</title></rect>`;
+      acc += v;
+    });
+    if (i % 2 === 0 || i === rows.length - 1) svg += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" fill="rgba(255,255,255,.5)" font-size="11">${r.n}</text>`;
+  });
+  return svg + `</svg>`;
+}
+
+function anDailyChart(allDays) {
+  if (!allDays.length) return "";
+  const lastT = new Date(allDays[allDays.length - 1].date).getTime();
+  const days = allDays.filter((x) => lastT - new Date(x.date).getTime() <= 60 * 864e5);           // the last 60 days: an old stray day must not stretch the axis
+  const W = 900, H = 220, L = 46, R = 14, T = 12, B = 30;
+  const t0 = new Date(days[0].date).getTime(), span = Math.max(1, (lastT - t0) / 864e5);
+  const max = anNiceMax(Math.max(1, ...days.map((x) => x.views)));
+  const x = (dt) => L + (((new Date(dt).getTime() - t0) / 864e5) * (W - L - R)) / span;
+  const y = (v) => T + (H - T - B) * (1 - v / max);
+  const bw = Math.max(4, ((W - L - R) / (span + 1)) * 0.7);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="TikTok views per day">`;
+  for (let g = 0; g <= 4; g++) { const v = (max * g) / 4; svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="rgba(255,255,255,.5)" font-size="11">${v}</text>`; }
+  days.forEach((dd) => { svg += `<rect x="${(x(dd.date) - bw / 2).toFixed(1)}" y="${y(dd.views).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0) - y(dd.views)).toFixed(1)}" fill="#2ee6d0"><title>${dd.date}: ${dd.views} views, ${dd.likes} likes</title></rect>`; });
+  for (let k = 0; k <= span; k += 7) {                                                           // a date label every week
+    const dt = new Date(t0 + k * 864e5).toISOString().slice(0, 10);
+    svg += `<text x="${x(dt)}" y="${H - 8}" text-anchor="middle" fill="rgba(255,255,255,.5)" font-size="11">${dt.slice(5)}</text>`;
+  }
+  return svg + `</svg>`;
+}
+
+async function loadAnalytics(refresh = false) {
+  const body = document.getElementById("an-body");
+  const note = document.getElementById("an-note");
+  const btn = document.getElementById("an-refresh");
+  btn.disabled = true;
+  note.textContent = refresh ? "Pulling the latest numbers from YouTube, Instagram and Facebook (about a minute)..." : "Loading...";
   try {
-    const res = await fetch("/api/analytics");
-    if (!res.ok) return;
-    const {
-      total_uploads, tracked_uploads, channel_count_available, live_data_available,
-      records_with_stats, mechanic_insight, best_clip, worst_clip, duration_insight,
-      title_insight, format_insight, breakdowns, hook_mechanics, recent,
-    } = await res.json();
-
-    if (total_uploads === 0) {
-      analyticsContentEl.innerHTML = `<div class="analytics-empty">No uploads logged yet - this fills in as clips get uploaded to YouTube.</div>`;
-      return;
-    }
-
-    const hasLiveNumbers = hook_mechanics.some((h) => h.avg_views != null);
-    const barValue = (h) => (h.avg_views != null ? h.avg_views : h.count);
-    const maxBarValue = Math.max(...hook_mechanics.map(barValue));
-
-    const hookRows = [...hook_mechanics]
-      .sort((a, b) => barValue(b) - barValue(a))
-      .map((h) => {
-        const color = mechanicColor(h.hook_mechanic);
-        return `
-        <div class="hook-bar-row">
-          <div class="hook-bar-label">
-            <span class="mechanic-name"><span class="mechanic-dot" style="background:${color}"></span>${escapeHtml(h.hook_mechanic)} (n=${h.count})</span>
-            <span class="figures">${h.avg_views != null ? `${h.avg_view_percentage}% watched &middot; ${h.avg_views} views avg` : `${h.count} uploaded`}</span>
-          </div>
-          <div class="hook-bar-track"><div class="hook-bar-fill" style="width:${(barValue(h) / maxBarValue) * 100}%;background:${color}"></div></div>
-        </div>
-      `;
-      }).join("");
-
-    // Thumbnail straight from YouTube (i.ytimg.com's standard per-video path) -
-    // the local file is long gone by upload time (deleted right after a
-    // successful upload), so this is the only way to actually see the clip.
-    const recentCards = recent.map((r) => `
-      <a class="recent-card" href="${r.url}" target="_blank">
-        <img src="https://i.ytimg.com/vi/${r.video_id}/mqdefault.jpg" alt="" loading="lazy">
-        <div class="recent-card-body">
-          <div class="recent-card-title">${escapeHtml(r.title)}</div>
-          <div class="clip-meta">
-            <span class="mechanic-dot" style="background:${mechanicColor(r.hook_mechanic)}"></span>${escapeHtml(r.hook_mechanic || "unknown")} &middot; ${r.duration_sec}s${r.views != null ? ` &middot; ${r.views} views &middot; ${r.avg_view_percentage}% watched` : ""}
-          </div>
-        </div>
-      </a>
-    `).join("");
-
-    // The verdict - what to actually do with this data, not just a chart to
-    // eyeball. Needs real per-clip stats to say anything; below that bar it
-    // explains what's missing instead of showing an empty comparison.
-    let verdictHtml = "";
-    if (mechanic_insight) {
-      const mi = mechanic_insight;
-      verdictHtml += `
-        <div class="verdict-card">
-          <span class="mechanic-dot" style="background:${mechanicColor(mi.best_mechanic)}"></span>
-          Your strongest hook mechanic is <strong>${escapeHtml(mi.best_mechanic)}</strong>
-          at ${mi.best_pct}% avg retention - ${mi.gap} points ahead of
-          <strong>${escapeHtml(mi.worst_mechanic)}</strong> (${mi.worst_pct}%).
-        </div>`;
-    }
-    if (best_clip && worst_clip) {
-      verdictHtml += `
-        <div class="verdict-clips">
-          <div class="verdict-clip good">
-            <div class="verdict-clip-label">Best performing clip</div>
-            <a href="${best_clip.url}" target="_blank">${escapeHtml(best_clip.title)}</a>
-            <div class="clip-meta">${best_clip.avg_view_percentage}% watched &middot; ${best_clip.views} views</div>
-          </div>
-          <div class="verdict-clip bad">
-            <div class="verdict-clip-label">Worst performing clip</div>
-            <a href="${worst_clip.url}" target="_blank">${escapeHtml(worst_clip.title)}</a>
-            <div class="clip-meta">${worst_clip.avg_view_percentage}% watched &middot; ${worst_clip.views} views</div>
-          </div>
-        </div>`;
-    }
-    if (duration_insight) {
-      const di = duration_insight;
-      const shorterWins = di.shorter_avg_pct >= di.longer_avg_pct;
-      verdictHtml += `
-        <div class="verdict-card">
-          Your shorter clips (avg ${di.shorter_avg_duration}s) retain
-          <strong>${di.shorter_avg_pct}%</strong> on average vs
-          <strong>${di.longer_avg_pct}%</strong> for longer ones (avg ${di.longer_avg_duration}s) -
-          ${shorterWins ? "shorter is winning so far." : "longer is winning so far."}
-        </div>`;
-    }
-    if (title_insight) {
-      const ti = title_insight;
-      const numbersWin = ti.with_number_avg_pct >= ti.without_number_avg_pct;
-      verdictHtml += `
-        <div class="verdict-card">
-          Titles with a concrete number (n=${ti.with_number_count}) retain
-          <strong>${ti.with_number_avg_pct}%</strong> on average vs
-          <strong>${ti.without_number_avg_pct}%</strong> for titles without one (n=${ti.without_number_count}) -
-          ${numbersWin ? "specific numbers are winning so far." : "vaguer titles are winning so far, worth a look."}
-        </div>`;
-    }
-    if (format_insight) {
-      const fi = format_insight;
-      const splitWins = fi.split_screen_avg_pct >= fi.normal_avg_pct;
-      verdictHtml += `
-        <div class="verdict-card">
-          Split-screen clips (n=${fi.split_screen_count}) retain
-          <strong>${fi.split_screen_avg_pct}%</strong> on average vs
-          <strong>${fi.normal_avg_pct}%</strong> for the normal format (n=${fi.normal_count}) -
-          ${splitWins ? "split-screen is winning so far, might be worth making the default." : "the normal format is still winning - not worth switching yet."}
-        </div>`;
-    }
-    if (!verdictHtml) {
-      const need = 2 - (records_with_stats || 0);
-      verdictHtml = `<div class="analytics-empty">Not enough clips with real view data yet to draw a conclusion (need at least ${Math.max(need, 2)} - YouTube can take a day or so to process new uploads).</div>`;
-    }
-
-    // One table per thing you can change (streamer, layout, length, posting
-    // time...), best median views first. Median, not average, so one viral
-    // clip can't make a whole group look better than it usually is.
-    const breakdownHtml = (breakdowns || []).map((d) => {
-      const leader = d.rows.find((r) => !r.low_confidence);
-      const rows = d.rows.map((r) => `
-        <tr class="${leader === r ? "leader" : ""}${r.low_confidence ? " low-confidence" : ""}">
-          <td>${escapeHtml(r.label)}</td>
-          <td>${r.n}${r.low_confidence ? " *" : ""}</td>
-          <td>${r.median_views.toLocaleString()}</td>
-          <td>${r.avg_retention}%</td>
-          <td>${r.subs_gained}</td>
-        </tr>`).join("");
-      return `
-        <div>
-          <div class="analytics-total-label" style="margin-bottom:8px">${escapeHtml(d.title)}</div>
-          <table class="breakdown-table">
-            <thead><tr><th>Group</th><th>Clips</th><th>Median views</th><th>Watched</th><th>Subs gained</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>`;
+    const res = await fetch(`/api/analytics-data${refresh ? "?refresh=true" : ""}`);
+    if (!res.ok) throw new Error("could not load the numbers");
+    const d = await res.json();
+    const rows = d.rows;
+    const sums = {}, counts = {};
+    AN_PLATFORMS.forEach((p) => {
+      const vals = rows.map((r) => r.views[p.key]).filter((v) => v !== undefined);
+      sums[p.key] = vals.reduce((a, b) => a + b, 0); counts[p.key] = vals.length;
+    });
+    const td = d.tiktok_daily;
+    if (td) { sums.tiktok = Math.max(sums.tiktok, td.total_views); }
+    const grand = Object.values(sums).reduce((a, b) => a + b, 0);
+    const cards = AN_PLATFORMS.map((p) => `
+      <div class="an-card" style="border-top:3px solid ${p.color}">
+        <div class="an-card-label">${p.label}</div>
+        <div class="an-card-num">${sums[p.key].toLocaleString()}</div>
+        <div class="an-card-sub">${p.key === "tiktok" && td ? `whole account, ${td.from.slice(5)} to ${td.to.slice(5)} &middot; ${td.total_likes} likes` : counts[p.key] ? `${counts[p.key]} episodes &middot; avg ${Math.round(sums[p.key] / counts[p.key])}` : "no data yet"}</div>
+      </div>`).join("");
+    const legend = AN_PLATFORMS.map((p) => `<span class="an-legend"><i style="background:${p.color}"></i>${p.label}</span>`).join("");
+    const tr = [...rows].reverse().map((r) => {
+      const tot = AN_PLATFORMS.reduce((a, p) => a + (r.views[p.key] || 0), 0);
+      const c = (k) => (r.views[k] === undefined ? `<td class="an-miss">-</td>` : `<td>${r.views[k]}</td>`);
+      const tt = `<td><input class="an-tt" data-ep="${r.ep}" type="number" min="0" value="${r.views.tiktok ?? ""}" placeholder="type" title="TikTok views for episode ${r.n} - from TikTok Studio, Content tab"></td>`;
+      return `<tr${r.style === "calm" ? ' class="an-calm"' : ""}><td>${r.n}</td><td>SCP-${escapeHtml(r.scp)}</td><td>${r.style === "calm" ? "calm" : "old"}</td>${c("youtube")}${c("instagram")}${c("facebook")}${tt}<td><b>${tot}</b></td></tr>`;
     }).join("");
-
-    analyticsContentEl.innerHTML = `
-      <div>
-        <div class="analytics-total-label" style="margin-bottom:10px">Verdict</div>
-        ${verdictHtml}
-      </div>
-      <div>
-        <div class="analytics-total">${total_uploads.toLocaleString()}</div>
-        <div class="analytics-total-label">${channel_count_available ? "clips uploaded to your channel (all time)" : "clips logged (all time)"}</div>
-      </div>
-      <div>
-        <div class="analytics-total-label" style="margin-bottom:8px">By hook mechanic${channel_count_available ? ` (${tracked_uploads} of ${total_uploads} tracked)` : ""}</div>
-        ${hookRows}
-      </div>
-      ${breakdownHtml ? `
-        <div class="analytics-total-label">What's working: streamers, formats, timing</div>
-        ${breakdownHtml}
-        <div class="analytics-note">* fewer than 5 clips - too few to trust, don't act on it yet. Views keep growing as a clip ages, so an older group will look better than a newer one just for being older: compare groups posted over a similar period. The best row (with at least 5 clips) is highlighted.</div>` : ""}
-      <div>
-        <div class="analytics-total-label" style="margin-bottom:8px">Recent uploads</div>
-        <div class="recent-grid">${recentCards}</div>
-      </div>
-      ${channel_count_available ? `<div class="analytics-note">The hook-mechanic breakdown only covers clips uploaded through this pipeline since local tracking was added (${tracked_uploads} so far) - it has no way to know the hook mechanic of anything uploaded before that or through other means.</div>` : ""}
-      ${!live_data_available ? `<div class="analytics-note">Showing local upload history only - real view/retention numbers need the YouTube Analytics API enabled and authorized.</div>` : ""}
-      ${live_data_available && !hasLiveNumbers ? `<div class="analytics-note">YouTube Analytics API is connected, but no view data yet - it can take a day or so to process new uploads.</div>` : ""}
-    `;
+    body.innerHTML = `
+      <div class="an-cards">${cards}<div class="an-card"><div class="an-card-label">All platforms</div><div class="an-card-num">${grand.toLocaleString()}</div><div class="an-card-sub">${rows.length} episodes</div></div></div>
+      <h3 class="an-h">Views per episode <span class="an-legends">${legend}</span></h3>
+      <div class="field-hint">Episode number along the bottom. A lighter band marks the calm-style episodes. A gap in a line means no number for that episode.</div>
+      ${anLineChart(rows)}
+      <h3 class="an-h">All platforms together, per episode</h3>
+      ${anStackChart(rows)}
+      ${td ? `<h3 class="an-h">TikTok views per day <span class="an-legends">whole account, from TikTok Studio's overview export</span></h3>${anDailyChart(td.days)}` : ""}
+      <h3 class="an-h">The numbers</h3>
+      <div class="an-table-wrap"><table class="an-table"><thead><tr><th>#</th><th>SCP</th><th>style</th><th>YouTube</th><th>Instagram</th><th>Facebook</th><th>TikTok (type it)</th><th>total</th></tr></thead><tbody>${tr}</tbody></table></div>`;
+    body.querySelectorAll(".an-tt").forEach((inp) => {
+      inp.addEventListener("change", async () => {
+        inp.style.opacity = ".5";
+        try {
+          const res = await fetch("/api/analytics-manual", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ep: inp.dataset.ep, platform: "tiktok", views: inp.value }) });
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || "not saved");
+          loadAnalytics(false);
+        } catch (e) { inp.style.opacity = "1"; inp.style.outline = "2px solid #ff5a5a"; note.textContent = `Could not save: ${e.message}`; }
+      });
+    });
+    const when = new Date(d.at).toLocaleString();
+    note.textContent = `Pulled ${when}. YouTube, Instagram and Facebook are read live; TikTok comes from the overview export you download from TikTok Studio (tiktok_import.py), so it is the whole account per day; the per-episode TikTok numbers are older hand-typed ones.`;
   } catch (e) {
-    // Non-critical - analytics panel just stays at its last known state.
+    note.textContent = `Could not load the numbers: ${e.message}`;
+  } finally {
+    btn.disabled = false;
   }
 }
+document.getElementById("an-refresh").onclick = () => loadAnalytics(true);
 
-loadAnalytics();
 
 // Uploads run one at a time (queued) so auto-upload doesn't fire off several
 // large resumable uploads in parallel and starve each other's bandwidth.
@@ -1662,7 +1731,7 @@ document.getElementById("post-targets-test").addEventListener("click", async (e)
   const lines = [];
   for (const p of socialPlatforms.filter((p) => p.configured && p.name !== "youtube")) {
     try {
-      const r = await (await fetch(`/api/social/test/${p.name}`, { method: "POST" })).json();
+      const r = await (await fetch(`/api/social/test/${p.name}` + (clipAcct ? `?account=${encodeURIComponent(clipAcct)}` : ""), { method: "POST" })).json();
       lines.push(`${p.label}: ${r.ok ? r.message : "FAILED - " + r.error}`);
     } catch (err) { lines.push(`${p.label}: could not reach the server`); }
   }
@@ -1697,6 +1766,7 @@ async function startUpload(card, uploadBtn, privacySelect, clip) {
       entries.forEach(([name, r]) => logLine(
         r.ok ? `[upload] ${clip.title}: ${name} OK ${r.url || r.id || ""} ${r.note || ""}` : `[upload] ${clip.title}: ${name} FAILED - ${r.error}`,
         r.ok ? "sys" : "err"));
+      entries.filter(([, r]) => r.ok && r.caption).forEach(([name, r]) => showCaptionPopup(`${clip.title} - ${name} draft`, r.caption));
       const failed = entries.filter(([, r]) => !r.ok);
       if (failed.length) {
         uploadBtn.textContent = `Retry (${failed.map(([n]) => n).join(", ")} failed)`;
@@ -1919,15 +1989,20 @@ showPage(location.hash.slice(1) || "run");
 
 // --- KadClipper clip template switch (data/clip_template.json) ---
 (async function initClipTemplate() {
-  const on = document.getElementById("clip-template-on"), handle = document.getElementById("clip-template-handle");
+  const on = document.getElementById("clip-template-on"), handle = document.getElementById("clip-template-handle"), gta = document.getElementById("clip-template-gta"), layout = document.getElementById("clip-template-layout");
   if (!on || !handle) return;
-  try { const t = await (await fetch("/api/clip-template")).json(); on.checked = !!t.enabled; handle.value = t.handle || "kadclipper"; } catch (e) {}
+  try {
+    const t = await (await fetch("/api/clip-template")).json(); on.checked = !!t.enabled; handle.value = t.handle || "kadclipper";
+    gta.checked = t.gta_tag !== false; if (layout) layout.value = t.layout || "normal"; const sg = document.getElementById("short-gta"); if (sg) sg.checked = gta.checked; const ss = document.getElementById("short-split"); if (ss) ss.checked = layout && layout.value === "split";
+  } catch (e) {}
   const save = async () => {
     try {
-      await fetch("/api/clip-template", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: on.checked, handle: handle.value.trim() || "kadclipper" }) });
+      await fetch("/api/clip-template", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: on.checked, handle: handle.value.trim() || "kadclipper", gta_tag: gta.checked, layout: layout ? layout.value : undefined }) });
       if (typeof loadPostTargets === "function") loadPostTargets();
     } catch (e) {}
   };
+  if (layout) layout.addEventListener("change", save);
   on.addEventListener("change", save);
   handle.addEventListener("change", save);
+  gta.addEventListener("change", () => { const sg = document.getElementById("short-gta"); if (sg) sg.checked = gta.checked; save(); });
 })();

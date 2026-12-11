@@ -15,7 +15,7 @@ from social_common import SocialError, env, http, missing_env, wait_until
 NAME = "facebook"
 LABEL = "Facebook Reels"
 GRAPH = os.environ.get("META_GRAPH_BASE", "https://graph.facebook.com/v25.0")
-MIN_SECONDS, MAX_SECONDS = 3, 90
+MIN_SECONDS, MAX_SECONDS = 3, None   # Meta's API reference says 90 s, but a 104 s reel posted fine (Nov 2026) - so no limit of our own
 
 
 def missing() -> list[str]:

@@ -65,6 +65,7 @@ def check_connection() -> str:
 
 def _as_draft(video_path: str, caption: str) -> dict:
     r = post_draft(video_path, caption)
+    r["caption"] = caption                                   # the dashboard shows it with a Copy button
     r["note"] = ("TikTok only allows public posts from approved apps, so the video was sent to your TikTok INBOX as a draft: open TikTok, paste the caption "
                  "(it is not carried over) and press Post. " + r.get("note", "")).strip()
     return r

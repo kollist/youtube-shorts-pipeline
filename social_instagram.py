@@ -21,7 +21,8 @@ NAME = "instagram"
 LABEL = "Instagram Reels"
 GRAPH = os.environ.get("META_GRAPH_BASE", "https://graph.facebook.com/v25.0")
 RUPLOAD = os.environ.get("META_RUPLOAD_BASE", "https://rupload.facebook.com/ig-api-upload/v25.0")
-MIN_SECONDS, MAX_SECONDS = 3, 90   # conservative: Meta's docs page doesn't state the Reels length cap
+MIN_SECONDS, MAX_SECONDS = 3, 900   # Instagram Reels via the API: 3 s to 15 min (Meta Reels publishing reference); the in-app cap is 3 min
+MAX_BYTES = 300 * 1024 * 1024        # Meta lists 300 MB for Reels uploads
 
 
 def missing() -> list[str]:

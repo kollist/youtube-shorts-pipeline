@@ -32,6 +32,12 @@ FILLER_DIR = Path("filler")
 FILLER_EXTENSIONS = {".mp4", ".mov", ".mkv", ".webm"}
 
 
+# Encode once, well: the platforms re-compress whatever they get, so the file we hand them has to start as clean as possible.
+# CRF 16 + medium preset (was CRF 20 / fast ~ 4 Mbps), High profile, faststart, 192k audio. maxrate keeps busy 60 fps footage from ballooning past upload limits.
+VIDEO_ENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "16", "-profile:v", "high", "-pix_fmt", "yuv420p", "-maxrate", "24M", "-bufsize", "48M",
+             "-movflags", "+faststart"]
+AUDIO_ENC = ["-c:a", "aac", "-b:a", "192k"]
+
 def format_srt_timestamp(seconds: float) -> str:
     millis = int(round(seconds * 1000))
     h, remainder = divmod(millis, 3600_000)
@@ -276,6 +282,8 @@ def cut_clip(
     subtitle_path=None,
     vertical: bool = True,
     filler_video=None,
+    template_cfg: dict | None = None,
+    template_box: tuple | None = None,
 ):
     duration = end - start
     source = Path(source_video)
@@ -324,10 +332,10 @@ def cut_clip(
         chain += f";[{last_label}][filler]vstack=inputs=2[stacked]"
         # Only ever the content track's audio - the filler footage is muted.
         cmd += ["-filter_complex", chain, "-map", "[stacked]", "-map", "0:a?"]
-    elif vertical and clipper_template.active():
+    elif vertical and (template_cfg or clipper_template.active()):
         # The KadClipper template (clipper_template.py): blurred backdrop, the whole clip at full width, the handle on top, a progress bar,
         # and a follow card for the last 2.5 seconds. The captions go in the free middle area under the clip.
-        chain, extra, last_label = clipper_template.filter_chain(clipper_template.active(), duration)
+        chain, extra, last_label = clipper_template.filter_chain(template_cfg or clipper_template.active(), duration, template_box)
         cmd += extra
         if subtitle_path:
             chain += f";[{last_label}]{_subtitles_filter(subtitle_path, split=False)}[capped]"
@@ -340,9 +348,9 @@ def cut_clip(
         # backdrop, then overlay the whole original frame scaled to fit
         # without cropping on top, so no content is lost.
         chain = (
-            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+            "[0:v]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
             "crop=1080:1920,boxblur=20:2[bg];"
-            "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease[fg];"
+            "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease:flags=lanczos[fg];"
             "[bg][fg]overlay=(W-w)/2:(H-h)/2[stacked]"
         )
         last_label = "stacked"
@@ -354,13 +362,17 @@ def cut_clip(
         cmd += ["-vf", _subtitles_filter(subtitle_path, split=False)]
 
     cmd += [
-        "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-        "-c:a", "aac", "-b:a", "128k",
+        *VIDEO_ENC, *AUDIO_ENC,
         str(out_path),
     ]
 
     print(f"[cut_clips] Cutting {start:.1f}s-{end:.1f}s -> {out_path}")
     result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0 and "Internal bug" in result.stderr:
+        # ffmpeg's multi-threaded VP9 decoder (YouTube/Instagram downloads) sometimes crashes on a perfectly good file: decode on one thread instead.
+        i = cmd.index("-i")
+        print("[cut_clips] decoder crash - retrying with a single decoder thread")
+        result = subprocess.run(cmd[:i] + ["-threads", "1"] + cmd[i:], capture_output=True, text=True)
     if result.returncode != 0:
         raise RuntimeError(f"ffmpeg failed for {out_path}:\n{result.stderr[-2000:]}")
 
@@ -403,8 +415,7 @@ def add_voiceover_intro(clip_path, audio_path, words: list[dict]) -> None:
             "-t", f"{audio_duration:.2f}",
             "-vf", f"scale={width}:{height},subtitles='{tmp_ass}'",
             "-r", "30",
-            "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-            "-c:a", "aac", "-b:a", "128k",
+            *VIDEO_ENC, *AUDIO_ENC,
             str(tmp_intro),
         ]
         result = subprocess.run(intro_cmd, capture_output=True, text=True)
@@ -416,8 +427,7 @@ def add_voiceover_intro(clip_path, audio_path, words: list[dict]) -> None:
             "-i", str(tmp_intro), "-i", str(clip_path),
             "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]",
             "-map", "[v]", "-map", "[a]",
-            "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-            "-c:a", "aac", "-b:a", "128k",
+            *VIDEO_ENC, *AUDIO_ENC,
             str(tmp_final),
         ]
         result = subprocess.run(concat_cmd, capture_output=True, text=True)

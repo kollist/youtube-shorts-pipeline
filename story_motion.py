@@ -94,8 +94,24 @@ class Dust:
                 frame[yi - 6:yi + 7, xi - 6:xi + 7] += blob * self.color
 
 
+class Fog:
+    """Mist that drifts: two soft noise layers sliding at different speeds, thicker in the distance (far = low depth)."""
+    def __init__(self, w: int, h: int, seed: int):
+        rng = np.random.default_rng(seed)
+        def layer(cw, ch):
+            small = torch.from_numpy(rng.random((1, 1, ch, cw)).astype(np.float32))
+            return F.interpolate(small, size=(h, w * 2), mode="bicubic", align_corners=False)[0, 0].clamp(0, 1).numpy()
+        self.a, self.b, self.w, self.h = layer(5, 9), layer(9, 14), w, h
+
+    def field(self, t: float) -> np.ndarray:
+        oa, ob = int((t * 14) % self.w), int(self.w - (t * 27) % self.w)
+        f = self.a[:, oa:oa + self.w] * 0.6 + self.b[:, ob:ob + self.w] * 0.4
+        return np.clip((f - 0.30) * 1.9, 0, 1)
+
+
 def parallax_clip(image_path: Path, length: float, index: int, out: Path, depth_cache: Path | None = None,
-                  fx: list[str] | None = None, shake: float = 0.0, fade: float = 0.3, seed: int = 0) -> None:
+                  fx: list[str] | None = None, shake: float = 0.0, fade: float = 0.3, seed: int = 0,
+                  amp: float = 0.035, zoom: float = 0.07, fog: float = 0.0, water: float = 0.0, fog_color=(0.55, 0.62, 0.66)) -> None:
     """Renders `length` seconds of drifting camera over the picture into `out` (1080x1920 mp4, no sound)."""
     fx = fx if fx is not None else ["dust", "grain", "flicker"]
     img = Image.open(image_path).convert("RGB")
@@ -107,13 +123,16 @@ def parallax_clip(image_path: Path, length: float, index: int, out: Path, depth_
     ys, xs = torch.meshgrid(torch.linspace(-1, 1, h), torch.linspace(-1, 1, w), indexing="ij")
     base = torch.stack([xs, ys], dim=-1)[None]                      # (1,h,w,2)
     dx_dir, dy_dir, push = MOVES[index % len(MOVES)]
-    amp, zoom_max = 0.035, 0.07 * push
+    zoom_max = zoom * push
+    fogger = Fog(w, h, seed + index) if fog > 0 else None
+    fogc = np.array(fog_color, dtype=np.float32)
+    far = (1.0 - depth[0, 0].numpy())[..., None] if fog > 0 else None
     frames = int(length * FPS)
     rng = np.random.default_rng(seed + index)
     dust = Dust(w, h, 70, (1.0, 0.93, 0.8), seed + index) if "dust" in fx else None
 
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
-           "-vf", f"scale={OUT_W}:{OUT_H}:flags=lanczos,fade=t=in:st=0:d={fade},fade=t=out:st={length - fade:.2f}:d={fade},format=yuv420p",
+           "-vf", f"scale={OUT_W}:{OUT_H}:flags=lanczos," + (f"fade=t=in:st=0:d={fade},fade=t=out:st={length - fade:.2f}:d={fade}," if fade > 0 else "") + "format=yuv420p",
            "-an", "-c:v", "libx264", "-crf", "21", "-preset", "medium", str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     shake_xy = np.zeros(2)
@@ -129,6 +148,14 @@ def parallax_clip(image_path: Path, length: float, index: int, out: Path, depth_
             grid = grid + torch.tensor(shake_xy, dtype=torch.float32)
             frame = F.grid_sample(rgb, grid, mode="bilinear", padding_mode="border", align_corners=True)[0].permute(1, 2, 0).numpy()
             t = f / FPS
+            if fogger is not None:                                  # mist drifting through the distance
+                m = (fogger.field(t)[..., None] * far * fog)
+                frame = frame * (1 - m) + fogc * frame.mean(axis=2, keepdims=True).clip(0.08, 1) * 1.6 * m
+            if water > 0:                                           # the lower part of the picture (river, puddles, wet road) shimmers
+                y0 = int(h * 0.62); rows = np.arange(y0, h)
+                shift = (np.sin(rows * 0.09 + t * 2.4) * water * 3.0 * ((rows - y0) / (h - y0) + 0.2)).astype(int)
+                for yy_, sh_ in zip(rows, shift):
+                    frame[yy_] = np.roll(frame[yy_], sh_, axis=0)
             if "flicker" in fx:
                 frame = frame * (1.0 + 0.035 * np.sin(t * 2.3) + 0.02 * np.sin(t * 7.1 + 1.0))
             if dust is not None:

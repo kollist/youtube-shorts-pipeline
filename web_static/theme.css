@@ -137,3 +137,27 @@ a.s-btn { text-decoration: none; display: inline-block; }
 .s-form label.st-check { flex-direction: row; align-items: center; font-weight: 500; }
 .s-studio a:not(.s-btn), .st-modal a:not(.s-btn) { color: var(--s-accent); }
 .s-studio ol, .s-studio ul { color: var(--text-secondary); }
+.live-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#ff3b30; margin-right:6px; animation: livepulse 1.2s ease-in-out infinite; }
+@keyframes livepulse { 50% { opacity:.25; } }
+.live-pick { font-size:.8rem; opacity:.85; margin:6px 0; }
+.live-pick select { background:transparent; color:inherit; border:1px solid currentColor; border-radius:6px; padding:1px 4px; }
+
+/* ---------- analytics: every episode, every platform ---------- */
+.an-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 6px; }
+.an-card { background: rgba(255,255,255,.04); border-radius: 14px; padding: 14px 16px; }
+.an-card-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.an-card-num { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; color: #fff; line-height: 1.15; margin-top: 4px; }
+.an-card-sub { font-size: 12px; color: rgba(255,255,255,.5); margin-top: 2px; }
+.an-h { font-size: 15px; font-weight: 700; margin: 26px 0 6px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.an-legends { display: inline-flex; gap: 14px; font-weight: 500; font-size: 12px; color: rgba(255,255,255,.7); }
+.an-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.an-table-wrap { overflow-x: auto; }
+.an-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.an-table th, .an-table td { padding: 7px 10px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.07); }
+.an-table th:nth-child(-n+3), .an-table td:nth-child(-n+3) { text-align: left; }
+.an-table th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.an-table .an-miss { color: rgba(255,255,255,.25); }
+.an-table tr.an-calm td { background: rgba(255,255,255,.045); }
+.an-table input.an-tt { width: 72px; text-align: right; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 8px; color: #fff; padding: 3px 6px; font: inherit; }
+.an-table input.an-tt:focus { outline: 2px solid #2ee6d0; border-color: transparent; }
+.an-table input.an-tt::placeholder { color: rgba(255,255,255,.25); }

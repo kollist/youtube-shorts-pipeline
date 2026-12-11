@@ -1,0 +1,381 @@
+{
+ "title": "الشقة المقابلة",
+ "series": "wara-al-bab",
+ "episode": 1,
+ "format": "wara",
+ "language": "ar",
+ "voice_engine": "file",
+ "summary": "Every night at 3:00 Jun-ho hears a key turning in the door of the empty flat across the corridor of his old Korean apartment block; its owner, old Mr. Park, died two years ago and Jun-ho carried his coffin. On the seventh night the key stops, and someone knocks on Jun-ho's door, three slow knocks, the way Mr. Park used to bring him the newspaper. In the morning: a key covered in grave soil on his doormat.",
+ "style": "Dark gritty Korean horror webtoon panel, thick inked line art, heavy pitch-black shadows, grime, stains and cracks, film grain, oppressive claustrophobic mood, dramatic camera angle, desaturated colours, no text, no letters, no numbers, no speech bubbles, no watermark",
+ "music": {
+  "mood": "eerie"
+ },
+ "title_lines": [
+  "وراء الباب",
+  "الشقة المقابلة"
+ ],
+ "post_caption": "جاره مات قبل سنتين... فمن يفتح بابه كل ليلة عند الثالثة؟ 🚪\n\nشاهد حتى النهاية، ثم أخبرنا: هل كنت ستفتح الباب؟\n\n#قصص_رعب #رعب #قصة_رعب #وراء_الباب",
+ "characters": {
+  "Narrator": {
+   "voice": "file"
+  }
+ },
+ "scenes": [
+  {
+   "image": "images/scene09.png",
+   "min_seconds": 4,
+   "image_prompt": "extreme low angle close-up with the camera lying on the floor inside a pitch dark apartment, facing the bottom edge of a closed dark olive-green painted wooden front door. A thin bright horizontal strip of yellow light shines through the gap between the door and the floor. In the middle of that strip of light, two dark shadows of a person's feet standing right outside block the light. Dark floor tiles in the foreground, everything else black. Nobody visible",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "جارُه العجوز، السيدُ بارك، ماتَ قبلَ سنتين..."
+    }
+   ]
+  },
+  {
+   "image": "images/scene01.png",
+   "min_seconds": 4,
+   "image_prompt": "made from the approved master shots (see images/PICKS.txt)",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "وكلَّ ليلة، عند الثالثةِ تماماً، يسمعُ جونْهو مفتاحَه يدورُ في بابِ الشقةِ المقابِلة."
+    }
+   ]
+  },
+  {
+   "image": "images/scene03.png",
+   "min_seconds": 4,
+   "image_prompt": "daytime funeral, low angle medium close-up from a few steps below in the narrow concrete stairwell of the old building, cracked off-white plaster walls, grey overcast daylight. Sami, an Arab man in his early 30s with short black hair, a short neat black beard, tired eyes and a lean build wearing a dark long-sleeve shirt, walking down the stairs, grieving, eyes down. The front corner of a wooden bier rests on his right shoulder, his right hand gripping the wooden carrying pole above his shoulder, a plain green cloth draped over the top of the bier. Right behind him another mourner in dark clothes carries the other front corner on his shoulder the same way. Solemn, quiet, muted colours",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "وهو يعرفُ أنه مات... لأنه حملَ نعشَه بنفسِه."
+    }
+   ]
+  },
+  {
+   "image": "images/scene04.png",
+   "min_seconds": 4,
+   "image_prompt": "Sami, an Arab man in his early 30s with short black hair, a short neat black beard, tired eyes and a lean build wearing a plain grey t-shirt, lying awake on his back in a narrow single bed pushed against a plain bare cracked plaster wall with nothing on it, in a small dark bedroom, eyes wide open, staring at the ceiling, listening. The camera is at the head of the bed looking along his body towards the foot of the bed. A small bedside table next to his head with an old digital alarm clock showing 3:00 in red digits. The only door in the room is on the far wall opposite the foot of the bed, closed, with a thin line of weak yellow light under it. The room is dark. inside Sami's small apartment: the same cracked off-white plaster walls, old furniture, dark at night",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ الأولى، قال لنفسِه: ربما عادَ ابنُه."
+    }
+   ]
+  },
+  {
+   "image": "images/scene05.png",
+   "min_seconds": 4,
+   "image_prompt": "made from the approved master shots (see images/PICKS.txt)",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ الثالثة، نظرَ من عينِ الباب. الممرُّ فارغ... والمفتاحُ ما زالَ يدور."
+    }
+   ]
+  },
+  {
+   "image": "images/scene06.png",
+   "min_seconds": 4,
+   "image_prompt": "close-up at night on Abu Karim's apartment door: a dark olive-green painted wooden panel door with chipped paint, a brass lever handle with an old keyhole below it, at the far end of the corridor, which also has a small round brass peephole at eye level. Inside the tiny peephole lens there is a faint wet glint, like an eye looking out from the dark apartment behind it. Very dark, the bare bulb behind the camera. it is 3 a.m., the only light is the weak yellow bare bulb on the landing, deep shadows everywhere else",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ الخامسة، سمعَ خطواتٍ بطيئة، تقفُ خلفَ البابِ المقابِل... كأنَّ أحداً ينظرُ إليه هو أيضاً."
+    }
+   ]
+  },
+  {
+   "image": "images/scene07.png",
+   "min_seconds": 4,
+   "image_prompt": "Sami, an Arab man in his early 30s with short black hair, a short neat black beard, tired eyes and a lean build wearing a plain grey t-shirt, standing in his small dark kitchen at night, holding an old smartphone to his ear, his face lit only by the cold blue light of the phone screen, frightened, eyes looking towards the front door off-screen. An old sink, a kettle, a dark window behind him. inside Sami's small apartment: the same cracked off-white plaster walls, old furniture, dark at night",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "اتصلَ بابنِه مينْسو. فقال له: أبي لم يتركْ إلا مفتاحاً واحداً... وضعناه معه في القبر، كما أوصى."
+    }
+   ]
+  },
+  {
+   "image": "images/scene08.png",
+   "min_seconds": 4,
+   "image_prompt": "eye-level wide shot, normal lens, standing in the shared landing of an old modest Arab apartment building: a short narrow corridor with cracked, stained off-white plaster walls, a grey dusty concrete floor, a thin metal conduit pipe running along the wall, a small old light switch, and a single bare incandescent light bulb hanging from the ceiling on a black wire giving weak yellow light. At the far end Abu Karim's apartment door: a dark olive-green painted wooden panel door with chipped paint, a brass lever handle with an old keyhole below it, at the far end of the corridor faces the camera, closed. On the left wall close to the camera is the edge of another olive door. The bare bulb hangs still. Completely empty, total silence, long shadows on the concrete floor. it is 3 a.m., the only light is the weak yellow bare bulb on the landing, deep shadows everywhere else",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ السابعة، توقفَ صوتُ المفتاح. ساد صمتٌ طويل."
+    }
+   ]
+  },
+  {
+   "image": "images/scene09.png",
+   "min_seconds": 4,
+   "image_prompt": "extreme low angle close-up with the camera lying on the floor inside a pitch dark apartment, facing the bottom edge of a closed dark olive-green painted wooden front door. A thin bright horizontal strip of yellow light shines through the gap between the door and the floor. In the middle of that strip of light, two dark shadows of a person's feet standing right outside block the light. Dark floor tiles in the foreground, everything else black. Nobody visible",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "ثم بدأَ أحدٌ... يطرقُ بابَه هو. ثلاثُ طرقاتٍ بطيئة."
+    }
+   ]
+  },
+  {
+   "image": "images/scene10.png",
+   "min_seconds": 4,
+   "image_prompt": "warm memory in soft morning daylight: Abu Karim, a frail kind old Arab man in his mid 70s with white stubble, thin white hair, deep wrinkles, wearing a brown wool cardigan over a beige shirt standing on the shared landing of an old modest Arab apartment building: a short narrow corridor with cracked, stained off-white plaster walls, a grey dusty concrete floor, a thin metal conduit pipe running along the wall, a small old light switch, and a single bare incandescent light bulb hanging from the ceiling on a black wire giving weak yellow light in front of Sami's open olive-green door, smiling gently, holding an empty white cloth bread bag in one hand, as if asking for bread. Sunlight from a stairwell window, slightly faded warm nostalgic colours",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "كما كان السيدُ بارك يطرقُ كلَّ صباح... ليُعطيَه الجريدة."
+    }
+   ]
+  },
+  {
+   "image": "images/scene11.png",
+   "min_seconds": 4,
+   "image_prompt": "close-up in pale cold morning light of a worn brown doormat on the grey concrete floor in front of Sami's apartment door: the same style of dark olive-green painted wooden panel door with a brass lever handle, a small round brass peephole at eye level and a brass chain lock on the inside, facing Abu Karim's door across the corridor. On the doormat lies an old long brass key with a round ring-shaped bow and a simple square bit, tarnished and dark with age, caked in damp dark grave soil, small clumps of soil scattered around it. Dust in the air, the bottom of the olive door in the background",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "وفي الصباح، وجدَ جونْهو على عتبتِه... مفتاحاً مغطّى بالتراب."
+    }
+   ]
+  },
+  {
+   "image": "images/scene12.png",
+   "min_seconds": 4,
+   "image_prompt": "his own door from inside, the deadbolt turning by itself",
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "تلكَ الليلة... لم يسمعْ صوتَ المفتاحِ في البابِ المقابِل. سمعَه... في بابِه هو."
+    }
+   ]
+  }
+ ],
+ "edit": {
+  "preroll": 0.6,
+  "end_hold": 2.2,
+  "end_card": 0.0,
+  "crossfade": 0.3,
+  "hard_cuts": [
+   9,
+   12
+  ],
+  "pauses": [
+   {
+    "after": "حملَ نعشَه بنفسِه.",
+    "sec": 0.5
+   },
+   {
+    "after": "ما زالَ يدور.",
+    "sec": 0.5
+   },
+   {
+    "after": "هو أيضاً.",
+    "sec": 0.3
+   },
+   {
+    "after": "كما أوصى.",
+    "sec": 0.7
+   },
+   {
+    "after": "توقفَ صوتُ المفتاح.",
+    "sec": 0.4
+   },
+   {
+    "after": "ساد صمتٌ طويل.",
+    "sec": 1.5
+   },
+   {
+    "after": "يطرقُ بابَه هو.",
+    "sec": 3.3
+   },
+   {
+    "after": "ثلاثُ طرقاتٍ بطيئة.",
+    "sec": 0.3
+   },
+   {
+    "after": "ليُعطيَه الجريدة.",
+    "sec": 0.7
+   },
+   {
+    "after": "مفتاحاً مغطّى بالتراب.",
+    "sec": 0.9
+   }
+  ],
+  "silence": [
+   {
+    "after": "توقفَ صوتُ المفتاح.",
+    "offset": 0.05,
+    "until": "ثلاثُ طرقاتٍ",
+    "until_offset": -0.2
+   }
+  ],
+  "sfx": [
+   {
+    "sound": "key",
+    "at": 0.0,
+    "gain": -9
+   },
+   {
+    "sound": "key",
+    "after": "ما زالَ يدور.",
+    "offset": 0.0,
+    "gain": -10
+   },
+   {
+    "sound": "steps",
+    "on": "سمعَ خطواتٍ",
+    "offset": 0.3,
+    "gain": -6,
+    "muffled": true,
+    "fade_in": 0.3,
+    "fade_out": 0.8
+   },
+   {
+    "sound": "phone",
+    "on": "اتصلَ بابنِه",
+    "offset": 0.0,
+    "gain": -26,
+    "fade_in": 0.2,
+    "fade_out": 1.0
+   },
+   {
+    "sound": "knock",
+    "after": "يطرقُ بابَه هو.",
+    "offset": 0.6,
+    "repeat": 3,
+    "every": 1.1,
+    "gain": 1
+   },
+   {
+    "sound": "swell",
+    "on": "مفتاحاً مغطّى",
+    "offset": -1.2,
+    "gain": -18,
+    "fade_in": 0.6,
+    "fade_out": 1.0
+   },
+   {
+    "sound": "birds",
+    "on": "وفي الصباح",
+    "offset": -0.5,
+    "gain": 2,
+    "fade_in": 1.0,
+    "fade_out": 1.5,
+    "dur": 6.5
+   },
+   {
+    "sound": "music_box",
+    "on": "كما كان السيدُ بارك",
+    "offset": -0.6,
+    "gain": -24,
+    "fade_in": 1.0,
+    "fade_out": 1.2,
+    "dur": 7.0
+   },
+   {
+    "sound": "key",
+    "after": "سمعَه...",
+    "offset": 0.1,
+    "gain": -3,
+    "fade_in": 0.02,
+    "fade_out": 0.3
+   }
+  ],
+  "moves": [
+   {
+    "z0": 1.12,
+    "z1": 1.0,
+    "cx": 0.5,
+    "cy": 0.7
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.18,
+    "cx": 0.8,
+    "cy": 0.47
+   },
+   {
+    "z0": 1.08,
+    "z1": 1.08,
+    "pan": 0.08
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.1,
+    "cx": 0.3,
+    "cy": 0.55
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.06
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.2,
+    "cx": 0.55,
+    "cy": 0.42
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.08,
+    "cx": 0.4,
+    "cy": 0.35
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.05
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.12,
+    "cx": 0.5,
+    "cy": 0.6
+   },
+   {
+    "z0": 1.1,
+    "z1": 1.0,
+    "xfade": 0.7
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.15,
+    "cx": 0.45,
+    "cy": 0.66,
+    "xfade": 0.6
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.14,
+    "cx": 0.5,
+    "cy": 0.42
+   }
+  ],
+  "tension": [
+   0.7,
+   0.3,
+   0.2,
+   0.35,
+   0.5,
+   0.65,
+   0.6,
+   0.8,
+   0.9,
+   0.15,
+   0.1,
+   0.9
+  ],
+  "bed_gain": -14,
+  "fade_in": 0.0,
+  "hook_text": "جارُه ميت... فمن يفتحُ بابَه؟",
+  "hook_sec": 2.6,
+  "bed_high": false,
+  "morning_scene": 11,
+  "night_again": true,
+  "outro_text": "تابع وراء الباب... كل باب يخفي حكاية",
+  "outro_sec": 2.4
+ }
+}

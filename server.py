@@ -24,7 +24,7 @@ from base64 import b64decode
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -446,6 +446,7 @@ async def get_input_prompt(
     max_clips: int = 8,
     min_duration: float = DEFAULT_MIN_DURATION,
     max_duration: float = DEFAULT_MAX_DURATION,
+    mode: str = "auto",
 ):
     """The exact prompt this pipeline would send to Groq, built over the
     FULL transcript in one piece (no chunking) - meant for pasting into a
@@ -456,7 +457,7 @@ async def get_input_prompt(
         raise HTTPException(status_code=400, detail="Transcribe this file first - the prompt needs the transcript.")
     segments = load_transcript(str(transcript_path))
     hint = build_performance_hint()
-    if (TRANSCRIPTS_DIR / f"{stem}.windows.json").exists():
+    if mode == "stream" or (mode != "talk" and (TRANSCRIPTS_DIR / f"{stem}.windows.json").exists()):       # mode: "stream" / "talk" (podcast) forces one; "auto" follows how the file was transcribed
         # A stream-mode transcript: only the loud windows, so it needs the
         # prompt that knows about that, not the talking-head one.
         source = {}
@@ -538,7 +539,7 @@ async def clip_template_get():
 async def clip_template_set(payload: dict):
     """Turns the KadClipper clip template on/off and sets its handle and call to action (data/clip_template.json)."""
     import clipper_template
-    return clipper_template.save(enabled=payload.get("enabled"), handle=payload.get("handle"), cta=payload.get("cta"), account=payload.get("account"))
+    return clipper_template.save(enabled=payload.get("enabled"), handle=payload.get("handle"), cta=payload.get("cta"), account=payload.get("account"), gta_tag=payload.get("gta_tag"), layout=payload.get("layout"))
 
 
 @app.get("/api/token-budget")
@@ -552,6 +553,44 @@ async def token_budget_status():
         if m in usage
     ]
     return {"models": models}
+
+
+@app.get("/api/tracker")
+async def tracker_view(refresh: bool = False):
+    """Views, likes, comments per post on Instagram and Facebook, for every connected account."""
+    import tracker
+    return await asyncio.get_event_loop().run_in_executor(None, lambda: tracker.collect(force=refresh))
+
+
+@app.get("/api/analytics-data")
+async def analytics_data(refresh: bool = False):
+    """Views of every episode on every platform (analytics_pull.py): YouTube, Instagram and Facebook read live, TikTok from the numbers typed in."""
+    import analytics_pull
+    def run():
+        snap = analytics_pull.load(force=refresh)
+        try:
+            tiktok = json.loads((BASE_DIR / "data" / "tiktok_daily.json").read_text(encoding="utf-8"))     # tiktok_import.py: the account's views per day
+        except (OSError, ValueError):
+            tiktok = None
+        return {"at": snap["at"], "unmatched": snap.get("unmatched", 0), "rows": analytics_pull.table(snap), "tiktok_daily": tiktok}
+    return await asyncio.get_event_loop().run_in_executor(None, run)
+
+
+@app.post("/api/analytics-manual")
+async def analytics_manual(payload: dict):
+    """A number typed into the Analytics table (TikTok views for one episode). Empty = remove."""
+    import analytics_pull
+    ep, plat, raw = str(payload.get("ep", "")), str(payload.get("platform", "tiktok")), payload.get("views")
+    if not re.fullmatch(r"ep\d{2,3}", ep) or plat not in ("tiktok", "youtube", "instagram", "facebook"):
+        raise HTTPException(status_code=400, detail="bad episode or platform")
+    try:
+        views = None if raw in (None, "") else int(raw)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="views must be a whole number")
+    if views is not None and views < 0:
+        raise HTTPException(status_code=400, detail="views must be 0 or more")
+    analytics_pull.set_manual(plat, ep, views)
+    return {"ok": True}
 
 
 @app.get("/api/analytics")
@@ -753,7 +792,7 @@ async def series_save_script(slug: str, number: int, payload: dict):
     try:
         ep = json.loads(raw)
         series_mod.save_episode(slug, number, ep)
-    except (json.JSONDecodeError, RuntimeError, KeyError, TypeError, OSError) as e:
+    except (json.JSONDecodeError, RuntimeError, KeyError, TypeError, OSError, IndexError, ValueError, AttributeError) as e:
         raise HTTPException(status_code=400, detail=f"Could not use that script: {e}")
     return series_mod.episode_status(series_mod.episode_dir(slug, number))
 
@@ -1003,6 +1042,9 @@ async def write_caption(payload: dict):
     if not (ep_dir / "story.json").exists():
         raise HTTPException(status_code=404, detail="Episode not found")
     info = _story_caption_info(payload["slug"], json.loads((ep_dir / "story.json").read_text(encoding="utf-8")))
+    if (ep_dir / "captions.json").exists():          # hand-written captions for this episode win (e.g. Arabic ones)
+        caps = json.loads((ep_dir / "captions.json").read_text(encoding="utf-8"))
+        return {"captions": caps, "category": info["category"], "credit": None}
     loop = asyncio.get_event_loop()
     caps = await loop.run_in_executor(None, lambda: captions.write_captions(info, remember=False))
     story = json.loads((ep_dir / "story.json").read_text(encoding="utf-8"))
@@ -1232,6 +1274,31 @@ async def upload_video(file: UploadFile = File(...)):
     return {"path": str(dest)}
 
 
+@app.post("/api/upload-short")
+async def upload_short(file: UploadFile | None = File(None), url: str = Form(""), title: str = Form(""), captions: str = Form("1"), gta_tag: str = Form(""), layout: str = Form("")):
+    """An already-finished vertical short -> the KadClipper template (clip_from_short.py) -> a normal clip card, ready to review and post."""
+    folder = INPUT_DIR / "shorts"
+    folder.mkdir(parents=True, exist_ok=True)
+    loop = asyncio.get_event_loop()
+    if url.strip():                                              # a link instead of a file: download it first (yt-dlp, any site it supports)
+        try:
+            dest = Path(await loop.run_in_executor(None, lambda: download_video(url.strip(), str(folder))))
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Could not download that link: {str(e)[:200]}")
+    elif file is not None:
+        name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(file.filename or "short.mp4").name) or "short.mp4"
+        dest = folder / name
+        with dest.open("wb") as f:
+            shutil.copyfileobj(file.file, f)
+    else:
+        raise HTTPException(status_code=400, detail="Choose a file or paste a link.")
+    import clip_from_short
+    try:
+        return await loop.run_in_executor(None, lambda: clip_from_short.make(dest, title, captions=captions != "0", gta_tag=None if gta_tag == "" else gta_tag != "0", layout=layout or None))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @app.get("/api/social/status")
 async def social_status(account: str = ""):
     """Which platforms have everything they need for an account (keys in its env file, a completed login)."""
@@ -1270,7 +1337,11 @@ async def upload_clip(payload: dict):
         raise HTTPException(status_code=400, detail="meta_path is required")
     import clipper_template
     try:                                                         # clips made with the KadClipper template post to ITS accounts, never the main channel
-        acct = accounts.clean_name(payload.get("account") or (clipper_template.active() or {}).get("account"))
+        try:
+            tpl_acct = json.loads(Path(meta_path).read_text(encoding="utf-8")).get("template_account")
+        except (OSError, ValueError):
+            tpl_acct = None
+        acct = accounts.clean_name(payload.get("account") or (clipper_template.active() or {}).get("account") or tpl_acct)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

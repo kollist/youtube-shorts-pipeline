@@ -45,6 +45,9 @@ POOLS = {
     "clips": {"reach": IG_REACH,
               "niche": ["#streamer", "#twitch", "#funnymoments", "#clips", "#gaming", "#streamerclips", "#livestream", "#highlights"],
               "community": ["#ishowspeed", "#speed", "#kaicenat", "#kai"]},
+    "gta6": {"reach": ["#fyp", "#viral", "#trending", "#explorepage", "#reels"],
+             "niche": ["#gta", "#gaming", "#gta6leaks", "#gta6news", "#rockstargames", "#grandtheftauto", "#gamingnews", "#gta6clips", "#gamer", "#videogames"],
+             "community": ["#gtacommunity", "#gta6hype", "#gamingcommunity", "#gtafans"]},
     "sim": {"reach": IG_REACH,
             "niche": ["#satisfying", "#oddlysatisfying", "#simulation", "#physics", "#satisfyingvideos", "#relaxing", "#asmr", "#marbles", "#3d", "#mesmerizing"],
             "community": ["#satisfyingasmr", "#physicslovers", "#oddlysatisfyingvideos", "#calming"]},
@@ -70,6 +73,8 @@ def category_for(genre: str = "", fmt: str = "", name: str = "", text: str = "")
         return "facts"
     if any(w in blob for w in ("kids", "toddler", "bedtime", "fruit garden")):
         return "kids"
+    if re.search(r"\bgta\b|gta ?6|gta ?vi\b|vice city|rockstar", blob):
+        return "gta6"
     if any(w in blob for w in ("speed", "kai cenat", "streamer", "stream")):
         return "clips"
     return "general"
@@ -103,10 +108,14 @@ def pick_tags(category: str, platform: str, seed_text: str = "", remember: bool 
         tags = take(pool["reach"], 1) + take(pool["niche"], 3) + take(pool["community"], 1)
     elif platform == "facebook":
         tags = take(pool["reach"], 1) + take(pool["niche"], 2)
+    elif platform == "tiktok" and category == "gta6":
+        tags = ["#gta", "#gta6", "#viral", "#fyp", "#gamingnews"]            # fixed on purpose
     elif platform == "tiktok":
-        tags = take(TIKTOK_REACH, 2) + take(pool["niche"], 2)
+        tags = ["#viral"] + take([t for t in TIKTOK_REACH if t != "#viral"], 1) + take(pool["niche"], 3 if category == "gta6" else 2)
     else:                                                   # youtube
         tags = ["#Shorts"] + take(pool["niche"], 2) + take(YOUTUBE_REACH, 1)
+    if category == "gta6" and platform != "tiktok":                        # the core tag is always there; the rest rotate
+        tags = ["#gta6"] + tags[:-1] if platform != "facebook" else ["#gta6"] + tags[:2]
     if remember:
         _remember(platform, tags)
     return tags

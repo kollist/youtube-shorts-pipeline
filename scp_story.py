@@ -95,6 +95,68 @@ _A, _D = SYSTEM.index("Story order (8 scenes"), SYSTEM.index("Respond with ONLY 
 _HEAD, _JSON_TAIL = SYSTEM[:_A], SYSTEM[_D:]
 
 
+CALM_VOICE = "en-US-BrianMultilingualNeural"       # natural, close, dry (the earlier tapes used ChristopherNeural through a tape filter)
+CALM_DEFAULT = True          # new tapes use the calm narration + sparse sound design (horror_video.py, story["audio_style"] == "calm"); False = the older style
+
+CALM_HEAD = """You turn an SCP Foundation article into a 45-55 second vertical horror short for people who have NEVER heard of SCP. It is told like a quiet, true story by someone who was there:
+calm, close, restrained. The fear comes from concrete facts and one wrong image, never from shouting or explaining.
+Use ONLY facts in the article text - never invent abilities or history. Plain words only; if you need an SCP term, explain it in the same breath. Use the site, people and incidents THIS article names.
+NEVER say "Rule one / Rule two".
+HARD RULES OF VOICE:
+- NEVER address the viewer. The words "you", "your", "yours", "viewer", "listen", "imagine", "remember" must not appear in the narration - not even inside quotes. No question anywhere. The speaker tells what happened to OTHER people.
+- Tell it in third person, past tense (present tense is allowed for describing what the thing is or does). "He", "she", "they", "the guard", "the team". Never "we" or "I".
+- Short, concrete, physical sentences. Mix 4-8 word sentences with one longer one. Specific nouns, numbers, places, times. No cliches ("a chill ran down", "nobody knew what was coming"), no slogans, no exclamation marks, no filler openings ("This is the story of", "In the world of").
+- The entity never speaks to anyone and never talks to the viewer.
+Story order (8 scenes, 90-110 words in total - fewer words, more silence):
+1. HOOK: something that already happened, in one concrete sentence with a place or a number ("The farmers by Lake Baikal stopped answering their phones."), then what the thing is, in plain words.
+2. WHAT IT DOES: its one terrifying behaviour, said simply, with the consequence.
+3. THE FACT THAT MAKES IT REAL: one specific detail from the article (where it was found, what it did, what it leaves behind).
+4. HOW IT IS KEPT LOCKED UP: the containment, as a story, in plain steps.
+5. THE RULE THAT KEEPS PEOPLE ALIVE: one procedure from the article and what happens when someone breaks it.
+6. ONE PERSON, ONE NIGHT: a guard / researcher doing an ordinary job near it; something small goes wrong. Calm, factual.
+7. THE IMAGE: the last thing the camera or the record shows - ONE concrete, wrong, visual detail, told flatly. This is on screen when the scare lands, so make it something a picture can show.
+8. THE LAST LINE: ONE flat sentence of at most 12 words, after the scare, about the record or the place - not about the viewer ("The recording ends there. The camera is still running."). No question, no speech by the entity.
+Each scene has a "label": 1-3 plain words shown on screen (e.g. "WHAT IT IS", "WHAT IT DOES", "THE RULE", "THE NIGHT"). Scene 1 may have label "".
+"""
+
+CALM_TAIL = """
+Respond with ONLY this JSON:
+{"title_lines": ["SCP-173", "THE SCULPTURE"], "poster_tag": "2-4 word tag under the title, e.g. THE STATUE THAT MOVES", "hero_look": "...", "entity_look": "...", "tape_label": "<the site named in the article> ARCHIVE - <ITEM> - CONFIDENTIAL" (max 44 characters; if no site is named: FOUNDATION ARCHIVE - <ITEM> - CONFIDENTIAL),
+ "caption": "Instagram hook line (max 90 chars), no question to the viewer",
+ "bed_query": "2-4 English words for a quiet ambient bed that fits the place (e.g. 'empty concrete corridor room tone', 'forest night wind')",
+  "scenes": [{"kind": "intro|rule|twist", "rule_no": 0, "label": "WHAT IT IS", "narration": "...", "image_prompt": "... {style}",
+              "sound": {"query": "2-4 English words for ONE quiet, continuous, physical sound that fits THIS scene's picture and words (e.g. 'phone vibrating', 'dripping water cave', 'slow footsteps corridor', 'wind through trees', 'fluorescent light hum', 'distant dog barking')", "gain": 0.2}}]}
+Every scene 1-7 has its own "sound" (scene 8, the last line, has NONE). The sound plays softly UNDER the narration for the whole scene and melts into the next scene's sound, so choose sounds that can run for 5-8 seconds without a loud event: no screams, no bangs, no music, no voices. Each scene's sound must be different from the neighbouring scene's. "gain" 0.12-0.3.
+Scenes 6 and 7 must come from an incident, test, log or document that the article actually contains - never invent an incident.
+(kind: scene 1 "intro"; scenes 2-6 "rule" with rule_no 1..5 in order; scenes 7-8 "twist" with rule_no 6.)"""
+
+
+ENDINGS = {"effect_whisper": 3, "effect": 2, "whisper": 2, "silence": 1}      # weights; what closes the tape (horror_video.py)
+
+
+def pick_ending(folder: Path) -> str:
+    """A weighted random ending that is never the same as the previous episode's (episodes made before this existed count as effect_whisper)."""
+    import random
+    last = None
+    try:
+        sibs = sorted(d for d in Path(folder).parent.iterdir() if d.is_dir() and d != Path(folder) and (d / "story.json").exists())
+        if sibs:
+            last = json.loads((sibs[-1] / "story.json").read_text(encoding="utf-8")).get("ending") or "effect_whisper"
+    except Exception:
+        pass
+    pool = {k: w for k, w in ENDINGS.items() if k != last}
+    return random.choices(list(pool), weights=list(pool.values()))[0]
+
+
+def build_system_calm(picture_style: str = "") -> str:
+    try:
+        import picture_styles as ps
+        rules = ps.rules_text(picture_style) if picture_style in ps.STYLES else PICTURE_RULES
+    except Exception:
+        rules = PICTURE_RULES
+    return CALM_HEAD + rules + CALM_TAIL
+
+
 def build_system(shape: str = "orientation", finale: str = "taunt", picture_style: str = "") -> tuple[str, bool]:
     """The writer's instructions for THIS episode: the story shape, the kind of last line and the picture look. Returns (instructions, finale_has_a_question).
     Any problem falls back to the original instructions."""
@@ -109,7 +171,8 @@ def build_system(shape: str = "orientation", finale: str = "taunt", picture_styl
         return SYSTEM, True
 
 
-def create_scp_story(number: str, voice: str = "adult_man", log=print, dest: Path | None = None, variety_override: dict | None = None, extra_note: str = "") -> Path:
+def create_scp_story(number: str, voice: str = "adult_man", log=print, dest: Path | None = None, variety_override: dict | None = None, extra_note: str = "", calm: bool | None = None) -> Path:
+    calm = CALM_DEFAULT if calm is None else calm
     art = fetch_scp(number)
     log(f"[scp] {art['item']} - author credit: {art['author'] or '(not found)'} - {len(art['text'])} chars of article")
     user = f"ARTICLE ({art['item']}):\n{art['text']}" + (f"\n\nEXTRA DIRECTION FROM THE EDITOR (follow it): {extra_note}" if extra_note else "")
@@ -124,19 +187,34 @@ def create_scp_story(number: str, voice: str = "adult_man", log=print, dest: Pat
     except Exception as e:
         log(f"[scp] variety unavailable ({e}); using the classic tape")
         variety = {"shape": "orientation", "finale": "taunt", "profile": "classic", "picture_style": ""}
-    system, _question = build_system(variety["shape"], variety["finale"], variety["picture_style"])
+    if calm:                                                # the calm style ignores the old shapes / finales / scare profiles: one steady format
+        variety.update({"shape": "calm", "finale": "event", "profile": "quiet"})
+        system = build_system_calm(variety["picture_style"])
+    else:
+        system, _question = build_system(variety["shape"], variety["finale"], variety["picture_style"])
     log(f"[scp] this tape: shape={variety['shape']}, ending={variety['finale']}, scare={variety['profile']}, pictures={variety['picture_style'] or 'default'}")
     out = _llm_json(system, user)
     count = lambda o: sum(len(str(x.get("narration", "")).split()) for x in o.get("scenes", []))
     for _ in range(2):                                     # a long article tempts the writer to cram: 107-second videos have happened. Make it shorter, twice at most.
         n_words = count(out)
-        if n_words <= 170:
+        if n_words <= (135 if calm else 170):
             break
         log(f"[scp] script is {n_words} words (target 130-150, about {n_words / 2.5:.0f}s) - asking for a shorter one")
         out = _llm_json(system, user + f"\n\nYOUR LAST ATTEMPT WAS {n_words} WORDS - FAR TOO LONG (it becomes a {n_words / 2.5:.0f}-second video). Every scene's narration must be ONE or TWO short sentences, about 17 words. "
                                       "Total 130-150 words. Keep every other rule and the same JSON.")
-    if count(out) > 190:
+    if count(out) > (165 if calm else 190):
         raise RuntimeError(f"The writer kept the script at {count(out)} words (it must be about 140) - try again.")
+    if calm:                                               # the rule that matters most: the speaker never talks to the viewer. Check it, and ask again (twice at most) if it slipped.
+        bad = re.compile(r"\b(you|your|yours|yourself|viewer|listen|imagine)\b|\?", re.I)
+        for _ in range(2):
+            hits = [x.get("narration", "") for x in out.get("scenes", []) if bad.search(str(x.get("narration", "")))]
+            if not hits:
+                break
+            log(f"[scp] {len(hits)} scene(s) talk to the viewer - asking for a rewrite")
+            out = _llm_json(system, user + "\n\nYOUR LAST ATTEMPT BROKE THE VOICE RULE. These lines address the viewer or ask a question - rewrite the WHOLE script so that NONE of them do "
+                                          "(no you / your / listen / imagine / question marks), third person only:\n" + "\n".join(f"- {h}" for h in hits) + "\nKeep every other rule and the same JSON.")
+        if any(bad.search(str(x.get("narration", ""))) for x in out.get("scenes", [])):
+            raise RuntimeError("The writer kept addressing the viewer - try again.")
     scenes = [s for s in out.get("scenes", []) if s.get("narration") and s.get("image_prompt")]
     if len(scenes) < 6:
         raise RuntimeError("The writer returned too few scenes - try again.")
@@ -146,7 +224,9 @@ def create_scp_story(number: str, voice: str = "adult_man", log=print, dest: Pat
         prompt = clean_image_prompt(s["image_prompt"].strip())
         prompt = prompt if "{style}" in prompt else prompt.rstrip(". ") + ", {style}"
         sc.append({"image": f"images/scene{i}.png", "min_seconds": 3.0, "kind": s.get("kind", "rule"), "rule_no": int(s.get("rule_no") or 0),
-                   "label": str(s.get("label") or "").upper()[:24], "image_prompt": prompt, "lines": [{"who": "Narrator", "text": re.sub(r"\s+", " ", s["narration"]).strip()}]})
+                   "label": str(s.get("label") or "").upper()[:24], "image_prompt": prompt, "lines": [{"who": "Narrator", "text": re.sub(r"\s+", " ", s["narration"]).strip()}],
+                   **({"sound": {"query": str(s["sound"].get("query", "")).strip()[:60], "gain": min(0.3, max(0.1, float(s["sound"].get("gain", 0.2) or 0.2)))}}
+                      if calm and isinstance(s.get("sound"), dict) and s["sound"].get("query") and i < len(scenes) else {})})
     words = sum(len(s["lines"][0]["text"].split()) for s in sc)
     title_lines = [t.upper() for t in out.get("title_lines", [])][:3] or [art["item"]]
     credit = {"item": art["item"], "author": art["author"], "url": art["url"], "license": "CC BY-SA 3.0",
@@ -156,7 +236,13 @@ def create_scp_story(number: str, voice: str = "adult_man", log=print, dest: Pat
     story = {"title": " ".join(title_lines).title(), "format": "scp", "title_lines": title_lines, "audience": "horror", "style": STYLE, "tape_label": out.get("tape_label", "")[:58],
              "music": {"mood": "eerie"}, "motion": "pan", "caption_colors": {}, "caption_size": 84, "caption_words": 3, "credit": credit,
              "poster_tag": str(out.get("poster_tag") or "FOUNDATION ORIENTATION TAPE").upper()[:34], "post_caption": out.get("caption", ""), "summary": f"Foundation orientation tape for {art['item']}.",
-             "characters": {"Narrator": {**VOICES[voice], "rate": "+6%", "pitch": "-3Hz", "look": ""}, "Hero": {**VOICES[voice], "look": out.get("hero_look", "")}}, "scenes": sc}
+             "characters": {"Narrator": ({"voice": CALM_VOICE, "rate": "-8%", "pitch": "+0Hz", "look": ""} if calm else {**VOICES[voice], "rate": "+6%", "pitch": "-3Hz", "look": ""}), "Hero": {**VOICES[voice], "look": out.get("hero_look", "")}}, "scenes": sc}
+    if calm:
+        story["audio_style"] = "calm"
+        story["ending"] = pick_ending(folder)
+        story["bed_query"] = str(out.get("bed_query") or "").strip()[:60]
+        story["sounds"] = [{"query": str(x.get("query", "")).strip()[:60], "at": min(0.8, max(0.15, float(x.get("at", 0.45)))), "gain": min(0.3, max(0.08, float(x.get("gain", 0.2)))),
+                            "pan": min(0.8, max(-0.8, float(x.get("pan", 0.0))))} for x in (out.get("sounds") or [])[:2] if x.get("query")]
     kind_word = {"orientation": "orientation tape for", "incident_report": "incident report on", "survivor": "survivor's statement about",
                  "day_log": "research log on", "safety_video": "staff safety briefing for", "cold_open": "orientation tape for"}.get(variety["shape"], "orientation tape for")
     story["summary"] = f"Foundation {kind_word} {art['item']}."

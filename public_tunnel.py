@@ -25,7 +25,7 @@ from social_common import SocialError
 
 
 def available() -> bool:
-    return shutil.which("ngrok") is not None
+    return bool(shutil.which("cloudflared") or shutil.which("ngrok"))
 
 
 def _handler(path: Path, token: str):
@@ -79,31 +79,83 @@ def _handler(path: Path, token: str):
     return H
 
 
+def _start_cloudflared(port: int):
+    """Free quick tunnel, no account and no bandwidth cap. Returns (process, public https base) or (None, None)."""
+    proc = subprocess.Popen(["cloudflared", "tunnel", "--url", f"http://127.0.0.1:{port}", "--no-autoupdate"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    found: list[str] = []
+
+    def reader():
+        for line in proc.stderr:
+            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+            if m and not found:
+                found.append(m.group(0))
+    threading.Thread(target=reader, daemon=True).start()
+    for _ in range(60):
+        time.sleep(0.5)
+        if found:
+            time.sleep(2)                                   # let the edge register the tunnel before Instagram asks for the file
+            return proc, found[0]
+        if proc.poll() is not None:
+            break
+    proc.terminate()
+    return None, None
+
+
+def _start_ngrok(port: int):
+    proc = subprocess.Popen(["ngrok", "http", str(port), "--log=stdout"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(40):
+        time.sleep(0.5)
+        if proc.poll() is not None:
+            raise SocialError("ngrok exited right away - is it logged in? Run `ngrok config add-authtoken <token>` once.")
+        try:
+            tunnels = json.load(urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=2)).get("tunnels", [])
+            base = next((t["public_url"] for t in tunnels if t["public_url"].startswith("https")), None)
+        except Exception:
+            base = None
+        if base:
+            return proc, base
+    proc.terminate()
+    raise SocialError("ngrok didn't start a tunnel in time.")
+
+
+def _wait_reachable(url: str, timeout: float = 75.0) -> None:
+    """A fresh quick tunnel answers 'retry later' for a while. If Instagram asks too early its download fails
+    (error 2207077), so do not hand the link out until the real file comes back over the public internet."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "facebookexternalhit/1.1"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                if r.status == 200 and r.headers.get("Content-Type", "").startswith("video/"):
+                    return
+        except Exception:
+            pass
+        time.sleep(2)
+
+
 @contextlib.contextmanager
 def public_file_url(video_path: str):
+    """cloudflared first (no bandwidth cap), ngrok as the fallback."""
     if not available():
-        raise SocialError("ngrok isn't installed - needed to give Instagram a public link to the video (brew install ngrok).")
+        raise SocialError("Neither cloudflared nor ngrok is installed - needed to give Instagram a public link (brew install cloudflared).")
     path = Path(video_path).resolve()
     token = secrets.token_urlsafe(24)
     server = ThreadingHTTPServer(("127.0.0.1", 0), _handler(path, token))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    proc = subprocess.Popen(["ngrok", "http", str(server.server_address[1]), "--log=stdout"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    port = server.server_address[1]
+    proc = base = None
     try:
-        base = None
-        for _ in range(40):
-            time.sleep(0.5)
-            if proc.poll() is not None:
-                raise SocialError("ngrok exited right away - is it logged in? Run `ngrok config add-authtoken <token>` once.")
-            try:
-                tunnels = json.load(urllib.request.urlopen("http://127.0.0.1:4040/api/tunnels", timeout=2)).get("tunnels", [])
-                base = next((t["public_url"] for t in tunnels if t["public_url"].startswith("https")), None)
-            except Exception:
-                base = None
-            if base:
-                break
+        if shutil.which("cloudflared"):
+            proc, base = _start_cloudflared(port)
+        if not base and shutil.which("ngrok"):
+            proc, base = _start_ngrok(port)
         if not base:
-            raise SocialError("ngrok didn't start a tunnel in time.")
-        yield f"{base}/{token}.mp4"
+            raise SocialError("Could not open a public tunnel (cloudflared failed and ngrok is unavailable).")
+        url = f"{base}/{token}.mp4"
+        _wait_reachable(url)
+        yield url
     finally:
-        proc.terminate()
+        if proc:
+            proc.terminate()
         server.shutdown()

@@ -100,3 +100,20 @@ data/clip_template.json
 *.jpeg
 *.gif
 *.webp
+
+# Khbir sound recordings (Mixkit licence: free to use in videos, not to redistribute) - run fetch_khbir_sounds.py to get them
+assets/sfx/kh_*
+venv-vid/
+assets/sfx/lib/*.mp3
+assets/sfx/lib/*.wav
+assets/sfx/lib/*.ogg
+
+# Local records and analytics snapshots (re-pulled, or private inventories of old posts)
+data/rebrand-archive/
+data/analytics_history.jsonl
+data/analytics_overrides.json
+data/analytics_snapshot.json
+data/tiktok_daily.json
+# Voice test samples
+stories/**/voice-test/
+assets/sfx/scary_hgoliya.mp3

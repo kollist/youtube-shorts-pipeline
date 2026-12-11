@@ -1,0 +1,25 @@
+{
+ "style": "Dark gritty Korean horror webtoon panel, thick inked line art, heavy pitch-black shadows, grime, stains and cracks, film grain, oppressive claustrophobic mood, dramatic camera angle, desaturated colours, no text, no letters, no numbers, no speech bubbles, no watermark",
+ "bible": {
+  "corridor": "a narrow interior corridor of an old 1980s Korean apartment block: stained cracked grey concrete walls, a cracked grey concrete floor, one long fluorescent tube on the ceiling giving harsh sickly green-white light, and two apartment doors facing each other directly across the corridor",
+  "door_park": "Mr. Park's front door: a dark green steel apartment door with a silver lever handle, one small brass keyhole just below the handle, a tiny round peephole at eye level and a small blank metal nameplate, covered in dust",
+  "door_junho": "Jun-ho's front door: an identical dark green steel apartment door with a silver lever handle, one small brass keyhole and a tiny round peephole at eye level",
+  "key": "a single old long brass key with a round ring-shaped bow and a simple square bit, one piece",
+  "junho": "Jun-ho, a thin Korean man around 30 with short messy black hair, tired eyes with dark circles",
+  "junho_night": "wearing a grey hoodie",
+  "park": "Mr. Park, a frail kind old Korean man in his late 70s with thin white hair combed back, deep wrinkles and a gentle smile, wearing a brown knit cardigan over a white shirt",
+  "night": "3 a.m., the only light is the harsh green-white fluorescent tube, deep black shadows everywhere else"
+ },
+ "scenes": [
+  {"n": 1, "prompt": "extreme close-up of the lower part of {door_park}: {key} is pushed into the brass keyhole below the silver handle and is turning by itself, no hand, nobody there. {night}"},
+  {"n": 2, "prompt": "medium shot looking straight across the corridor at {door_park}, the door fills most of the frame, a dead dry potted plant on the floor beside it, a few old faded flyers on the floor, a cobweb in the top corner, cracked concrete walls on both sides. {night}"},
+  {"n": 3, "prompt": "daytime funeral in the grey concrete stairwell of the old apartment block, grey overcast light from a stairwell window, low angle. {junho} wearing a black suit and black tie, grieving, eyes down, carrying the front corner of a plain wooden coffin on his right shoulder together with other men in black suits, slowly going down the stairs. Solemn, quiet, desaturated"},
+  {"n": 4, "prompt": "{junho} {junho_night}, lying awake on his back in a narrow bed in a tiny dark bedroom, eyes wide open, staring at the ceiling, listening, sweat on his face. Seen from above at an angle. A small bedside table with a digital alarm clock glowing red. The bedroom door at the far side is closed with a thin line of cold light under it. Almost completely dark"},
+  {"n": 6, "prompt": "close-up of the upper part of {door_park}, centred on its tiny round peephole lens at eye level: inside the dark lens there is a faint wet glint, like an eye looking out from inside the dead man's apartment. {night}"},
+  {"n": 7, "prompt": "{junho} {junho_night}, standing in his tiny dark kitchen at night holding a smartphone to his ear, his frightened face lit only by the cold blue light of the phone screen, eyes turned towards the front door off-screen. A small sink and a dark window behind him"},
+  {"n": 8, "prompt": "eye-level wide shot standing inside {corridor}. On the left wall {door_park}, on the right wall {door_junho}, facing each other, both closed. The corridor runs away into black darkness at the far end. The fluorescent tube flickers. Completely empty, nobody there. {night}"},
+  {"n": 9, "prompt": "extreme low angle with the camera lying on the floor inside a pitch-black apartment entryway, facing the bottom edge of a closed dark green steel front door. A thin bright horizontal strip of cold light shines through the gap under the door. In the middle of that strip, the two dark shadows of someone's feet standing right outside block the light. A pair of sneakers on the floor in the foreground. Nobody visible"},
+  {"n": 10, "prompt": "warm nostalgic memory in soft golden morning sunlight: {park} standing in the apartment corridor in front of Jun-ho's open dark green steel door, smiling kindly, holding out a folded newspaper. Warm faded colours, sunlight through a corridor window, gentle mood, few shadows"},
+  {"n": 11, "prompt": "close-up at floor level in pale cold dawn light of a worn doormat in front of the bottom of {door_junho}. On the doormat lies {key}, caked in wet black grave soil, clumps of dirt scattered around it and a faint trail of muddy marks leading to the door. Plain doormat with no writing"}
+ ]
+}

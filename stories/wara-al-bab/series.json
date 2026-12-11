@@ -1,0 +1,34 @@
+{
+ "title": "وراء الباب",
+ "slug": "wara-al-bab",
+ "format": "wara",
+ "genre": "Original Arabic horror (Fusha), short stories in familiar places",
+ "premise": "Short original horror stories set in everyday Arab places: apartment landings, family houses, night shifts. Each episode stands alone. Clearly fictional.",
+ "logline": "كل باب يخفي حكاية.",
+ "style": "cinematic photoreal film still, shot on 35mm film, natural film grain, muted desaturated colours, dusty olive and charcoal palette, realistic textures, believable lived-in details, no text, no letters, no logos, no watermark",
+ "music_mood": "eerie",
+ "characters": {},
+ "voice": {
+  "provider": "elevenlabs",
+  "voice_name": "Brian",
+  "voice_id": "nPczCjzI2devNBz1zQrb",
+  "model_id": "eleven_multilingual_v2",
+  "language_code": "ar",
+  "voice_settings": {
+   "stability": 0.45,
+   "similarity_boost": 0.8,
+   "style": 0.2
+  },
+  "chosen": "2026-12-08",
+  "reference_sample": "voice-test/eleven-Brian.mp3",
+  "note": "User picked the ORIGINAL settings (normal speed, no effects) over slower/whisper/echo versions. Text in Fusha with tashkeel on key words."
+ },
+ "method": "Open on a concrete disturbance (no intro). Ordinary person with a reason to stay. Fear from sound, behaviour and one wrong detail. Short Fusha sentences, tashkeel only on key words. ~60 s / ~730 chars. Pictures: one per-episode set bible, reference-edit from approved master shots, check continuity before review.",
+ "arc": [
+  {
+   "title": "الشقة المقابلة",
+   "summary": "Every night at 3:00 Sami hears a key turning in the door of the empty flat across the landing; its old owner, Abu Karim, died two years ago and Sami carried his coffin. On the seventh night the key stops, and someone knocks on Sami's door, three slow knocks, the way Abu Karim used to ask for bread. In the morning: a key covered in grave soil on his doormat."
+  }
+ ],
+ "created": "2026-12-08"
+}
