@@ -4,8 +4,11 @@
   "voice_id": "nPczCjzI2devNBz1zQrb",
   "model_id": "eleven_multilingual_v2",
   "language_code": "ar",
-  "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.2},
+  "voice_settings": {
+    "stability": 0.45,
+    "similarity_boost": 0.8,
+    "style": 0.2
+  },
   "chosen": "2026-12-08",
-  "reference_sample": "voice-test/eleven-Brian.mp3",
   "note": "User picked the ORIGINAL settings (normal speed, no effects) over slower/whisper/echo versions. Text in Fusha with tashkeel on key words."
 }
