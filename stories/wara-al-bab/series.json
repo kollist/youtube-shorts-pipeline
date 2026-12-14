@@ -2,10 +2,10 @@
  "title": "وراء الباب",
  "slug": "wara-al-bab",
  "format": "wara",
- "genre": "Original Arabic horror (Fusha), short stories in familiar places",
- "premise": "Short original horror stories set in everyday Arab places: apartment landings, family houses, night shifts. Each episode stands alone. Clearly fictional.",
+ "genre": "Original horror, Korean webtoon style, narrated in Fusha Arabic",
+ "premise": "Short original horror stories set in everyday places in Korea and East Asia (apartment blocks, night shifts, elevators), narrated in Fusha Arabic. Each episode stands alone. Clearly fictional.",
  "logline": "كل باب يخفي حكاية.",
- "style": "cinematic photoreal film still, shot on 35mm film, natural film grain, muted desaturated colours, dusty olive and charcoal palette, realistic textures, believable lived-in details, no text, no letters, no logos, no watermark",
+ "style": "Dark gritty Korean horror webtoon panel, thick inked line art, heavy pitch-black shadows, grime, stains and cracks, film grain, oppressive claustrophobic mood, dramatic camera angle, desaturated colours, no text, no letters, no numbers, no speech bubbles, no watermark",
  "music_mood": "eerie",
  "characters": {},
  "voice": {
@@ -20,14 +20,25 @@
    "style": 0.2
   },
   "chosen": "2026-12-08",
-  "reference_sample": "voice-test/eleven-Brian.mp3",
   "note": "User picked the ORIGINAL settings (normal speed, no effects) over slower/whisper/echo versions. Text in Fusha with tashkeel on key words."
  },
- "method": "Open on a concrete disturbance (no intro). Ordinary person with a reason to stay. Fear from sound, behaviour and one wrong detail. Short Fusha sentences, tashkeel only on key words. ~60 s / ~730 chars. Pictures: one per-episode set bible, reference-edit from approved master shots, check continuity before review.",
+ "method": "Open on a concrete disturbance (no intro). Ordinary person with a reason to stay. Fear from sound, behaviour and one wrong detail. Short Fusha sentences, tashkeel only on key words. ~60 s / ~730 chars. Pictures: one per-episode set bible, reference-edit from approved master shots, check continuity before review. Format: open on the scariest picture with the contradiction in line 1 + on-screen hook text; closing sting line + follow text; no siren tone (bed_high false).",
  "arc": [
   {
    "title": "الشقة المقابلة",
-   "summary": "Every night at 3:00 Sami hears a key turning in the door of the empty flat across the landing; its old owner, Abu Karim, died two years ago and Sami carried his coffin. On the seventh night the key stops, and someone knocks on Sami's door, three slow knocks, the way Abu Karim used to ask for bread. In the morning: a key covered in grave soil on his doormat."
+   "summary": "Every night at 3:00 Jun-ho hears a key turning in the door of the empty flat across the corridor; old Mr. Park died two years ago and Jun-ho carried his coffin. On the seventh night someone knocks on Jun-ho's door. In the morning: a key covered in grave soil. Sting: that night the key turns in his own door."
+  },
+  {
+   "title": "الطابق الرابع",
+   "summary": "Ji-woo, a night-shift nurse, lives in a Korean tower with no 4th floor, yet every night at 4:04 the elevator stops between 3 and 5 on a dark corridor where a woman in a nurse's uniform stands facing the wall, closer each night. She takes the stairs, finds an unnumbered door, and the woman turns: she has Ji-woo's face. Sting: the next day Ji-woo is back at work, but she now stands in the elevator facing the wall."
+  },
+  {
+   "title": "أنا في بيتك",
+   "summary": "Second-person story told by the monster: a man who has secretly lived in the viewer's tiny Seoul studio flat for three months (sleeping in the gap above the wardrobe) explains the small things the viewer blamed on himself: missing food, a warm pillow, a moved toothbrush. Ends with him reading over the viewer's shoulder right now."
+  },
+  {
+   "title": "الكاميرا الثالثة",
+   "summary": "Do-hyun works nights alone in a small Seoul shop (double pay, mother in hospital). Every night at 3:00 camera three shows a man in a black rain coat, closer each night, but the shop is empty; only wet footprints. The manager says camera three has been broken for a year. Do-hyun unplugs it; the picture stays; the man raises his black-eyed face to the camera, standing right behind him, and a wet hand lands on his shoulder. Morning: the shop is empty and wet; on camera three two men stand in the last aisle. Closing question spoken and shown on screen."
   }
  ],
  "created": "2026-12-08"

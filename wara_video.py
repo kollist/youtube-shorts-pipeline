@@ -44,6 +44,17 @@ SOUNDS = {   # name: (file, start second inside the file, length)
     "drone": (SFX / "pixabay_drone1.mp3", 0.0, None),
     "room": (SFX / "lib" / "empty_room_tone_59eb76_0.mp3", 0.0, None),
     "swell": (SFX / "pixabay_swell1.mp3", 0.0, None),
+    "ding": (SFX / "lib" / "elevator_ding_62a796_0.mp3", 1.1, 1.8),               # old elevator chime
+    "lift_door": (SFX / "lib" / "elevator_door_open_close_372759_0.mp3", 0.4, 5.0),  # steel elevator door sliding
+    "stairs": (SFX / "lib" / "footsteps_stairs_echo_e4b098_0.mp3", 0.0, 11.5),     # slow steps up a stone stairwell, echo
+    "hum": (SFX / "lib" / "fluorescent_light_hum_5460af_0.mp3", 0.0, None),        # fluorescent tube hum
+    "rain": (SFX / "lib" / "rain_window_2642b4_0.mp3", 0.0, None),                 # rain against glass (CC0)
+    "static": (SFX / "lib" / "tv_static_95607f_0.mp3", 0.0, None),                  # old monitor / TV static (CC0)
+    "drip": (SFX / "lib" / "slow_dripping_water_8271cc_0.mp3", 0.0, None),          # slow drips
+    "wet_steps": (SFX / "lib" / "wet_footsteps_30091d_0.mp3", 0.0, None),           # wet footsteps
+    "buzz": (SFX / "lib" / "electrical_buzz_transformer_1c5a56_0.mp3", 0.0, None),  # electrical buzz
+    "creak": (SFX / "lib" / "creaking_floor_footsteps_80f247_0.mp3", 0.0, None),    # slow creaking floor steps
+    "clock": (SFX / "lib" / "clock_ticking_slowly_eb8b6d_0.mp3", 0.0, None),        # a slow clock in a quiet room
 }
 
 
@@ -111,6 +122,13 @@ class Timeline:
         j = self.text.find(phrase, start)
         if j < 0:
             raise ValueError(f"Phrase not found in the narration: {phrase}")
+        return j
+
+    def find_word(self, word, start=0):
+        """Like find, but only where a whole word starts (so "في" never matches inside "وفي")."""
+        j = self.find(word, start)
+        while j > 0 and self.text[j - 1] not in " \n":
+            j = self.find(word, j + 1)
         return j
 
     def find_end(self, phrase):
@@ -205,6 +223,28 @@ def caption_layer(words, active, size=76, max_w=940):
     return Image.alpha_composite(out, layer)
 
 
+def question_layer(words, active, size=80, max_w=900):
+    """The closing question as a centred card: the words wrapped over a few lines, the spoken one in amber."""
+    f = _font(CAPTION_FONT, size)
+    space = int(size * 0.32)
+    widths = [(lambda b: b[2] - b[0])(f.getbbox(w, direction="rtl", language="ar")) for w in words]
+    lines, cur, cw = [], [], 0
+    for k, w in enumerate(widths):
+        if cur and (cw + space + w > max_w or re.search(r"(\.\.\.|…|،)$", words[cur[-1]])):   # wrap, and always break after "..." or a comma
+            lines.append(cur)
+            cur, cw = [], 0
+        cw += (space if cur else 0) + w
+        cur.append(k)
+    lines.append(cur)
+    if len(lines) >= 2 and len(lines[-1]) == 1 and len(lines[-2]) > 2:    # no lonely last word
+        lines[-2:] = [lines[-2][:-1], [lines[-2][-1]] + lines[-1]]
+    out = Image.new("RGBA", (W, 160 * len(lines) + 120), (0, 0, 0, 0))
+    for r, ln in enumerate(lines):
+        row = caption_layer([words[k] for k in ln], ln.index(active) if active in ln else -1, size=size, max_w=max_w + 60)
+        out.alpha_composite(row, (0, 160 * r))
+    return out
+
+
 def text_image(txt, size, color, spec=TITLE_FONT, alpha=255):
     f = _font(spec, size)
     b = f.getbbox(txt, direction="rtl", language="ar")
@@ -240,9 +280,11 @@ def build_wara_video(ep_dir: str, cancel_event=None) -> Path:
     starts = []
     for k, sc in enumerate(story["scenes"]):
         first = sc["lines"][0]["text"].split()[0]
-        pos = tl.find(first, words[0]["i"] if k == 0 else starts[-1][1] + 1)
+        pos = tl.find_word(first, words[0]["i"] if k == 0 else starts[-1][1] + 1)
         starts.append((max(0.0, tl.shift(tl.st[pos], pos) - 0.25) if k else 0.0, pos))
     talk_end = tl.shift(tl.voice_end, len(tl.text))
+    q_phrase = edit.get("question_from")                 # the closing question the narrator asks (shown big on screen)
+    q_t0 = tl.phrase_start(q_phrase) - 0.35 if q_phrase else None
     end_card = float(edit.get("end_card", 2.8))
     dur = talk_end + float(edit.get("end_hold", 0.8)) + end_card
     scene_t = [s for s, _ in starts] + [dur]
@@ -269,7 +311,8 @@ def build_wara_video(ep_dir: str, cancel_event=None) -> Path:
         r = int(0.35 * SR)
         env[max(a - r, 0):a] = np.minimum(env[max(a - r, 0):a], np.linspace(1, 0, a - max(a - r, 0)))
         env[b:b + r] = np.minimum(env[b:b + r], np.linspace(0, 1, len(env[b:b + r])))
-    ms = int(edit.get("morning_scene", len(story["scenes"])))     # the morning scene (1-based; default the last): night bed fades out
+    ms = int(edit.get("morning_scene", len(story["scenes"])))     # the morning scene (1-based; default the last; 0 = none): night bed fades out
+    ms = ms or len(story["scenes"]) + 1
     morning = scene_t[ms - 1]
     m0 = int(morning * SR)
     r = min(int(1.2 * SR), n - m0)
@@ -280,12 +323,19 @@ def build_wara_video(ep_dir: str, cancel_event=None) -> Path:
         ra = min(int(0.8 * SR), n - a0)
         env[a0:a0 + ra] = np.linspace(0, 1, ra)
         env[a0 + ra:] = 1.0
-        cut = int((talk_end + 0.25) * SR)                         # ...and cuts out dead when the last word lands
+        cut = int(((q_t0 if q_t0 else talk_end) + 0.25) * SR)    # ...and cuts out dead when the last story word lands (before the question)
         env[cut:] = 0.0
+    if q_t0 is not None:                                          # the closing question is asked in near-silence
+        cq = int((q_t0 + 0.25) * SR)
+        rq = min(int(0.3 * SR), max(n - cq, 0))
+        env[cq:cq + rq] = np.minimum(env[cq:cq + rq], np.linspace(1, 0, rq))
+        env[cq + rq:] = 0.0
+        quiet[cq:] = 1.0
     mix += bed * env + looped("room", n / SR) * db(-44) * quiet
     for cue in edit.get("sfx", []):
         name = cue["sound"]
         f, s, d = SOUNDS[name]
+        s, d = float(cue.get("from", s)), cue.get("len", d)          # a cue can pick its own part of the recording
         if name == "knock":                               # real knocks: a different single hit each time (natural variation)
             hits = [fade(load(f, h0, h1 - h0), 0.002, 0.03) for h0, h1 in KNOCK_HITS]
         clip = load(f, s, d)
@@ -320,8 +370,10 @@ def build_wara_video(ep_dir: str, cancel_event=None) -> Path:
     for c in chunks:
         c_text = [TASHKEEL.sub("", w["text"]) for w in c]
         for w, t in zip(c, c_text):
-            w["shown"] = t
+            w["shown"] = t.replace(":", "")               # the caption font has no colon glyph (it drew a box)
     cap_cache = {}
+    q_cache = {}
+    q_words = [w for c in chunks for w in c if q_t0 is not None and w["t0"] >= q_t0]
     vig = vignette()
     rng = np.random.default_rng(7)
     grain = [rng.normal(0, 9, (H // 2, W // 2, 1)).astype(np.float32) for _ in range(6)]
@@ -337,7 +389,7 @@ def build_wara_video(ep_dir: str, cancel_event=None) -> Path:
 
     out = ep / f"wara-ep{int(story.get('episode', 1)):02d}.mp4"
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-                            "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "22", "-maxrate", "9M", "-bufsize", "18M",
+                            "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-maxrate", "7M", "-bufsize", "14M",
                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(out)],
                            stdin=subprocess.PIPE)
     total = int(dur * FPS)
@@ -357,6 +409,8 @@ def build_wara_video(ep_dir: str, cancel_event=None) -> Path:
             fr = fr * (1 - a) + nxt * a
         if t < fade_in:
             fr *= t / fade_in
+        if q_t0 is not None and q_t0 <= t <= end_start:    # the question: the picture sinks into the dark behind it
+            fr *= max(0.25, 1 - (t - q_t0) / 0.6 * 0.75)
         if t > end_start:                                  # end card: picture sinks into the dark
             fr *= max(0.22, 1 - (t - end_start) / 0.8 * 0.78)
         fr = fr * vig + grain[fi % len(grain)]
@@ -368,13 +422,23 @@ def build_wara_video(ep_dir: str, cancel_event=None) -> Path:
                 h2 = hook if ha >= 1 else hook.copy()
                 if ha < 1:
                     h2.putalpha(h2.split()[3].point(lambda v: int(v * ha)))
-                img.alpha_composite(h2, (0, 330))
+                img.alpha_composite(h2, (0, int(edit.get("hook_y", 330))))   # hook_y: move it off a face
             if outro is not None and t > dur - outro_sec:   # the closing follow line
                 oa = min(1.0, (t - (dur - outro_sec)) / 0.5)
                 o2 = outro.copy()
                 o2.putalpha(o2.split()[3].point(lambda v: int(v * oa)))
-                img.alpha_composite(o2, (0, 820))
+                img.alpha_composite(o2, (0, 1300 if q_t0 is not None else 820))   # under the question card, if there is one
             cur = next((c for c in chunks if c[0]["t0"] - 0.08 <= t <= c[-1]["t1"] + 0.35), None)
+            if q_t0 is not None and t >= q_t0:            # question on screen instead of the normal captions
+                cur = None
+                qa = min(1.0, (t - q_t0) / 0.4)
+                act = max([i for i, w in enumerate(q_words) if w["t0"] - 0.05 <= t] or [-1])
+                if act not in q_cache:
+                    q_cache[act] = question_layer([w["shown"] for w in q_words], act)
+                q2 = q_cache[act] if qa >= 1 else q_cache[act].copy()
+                if qa < 1:
+                    q2.putalpha(q2.split()[3].point(lambda v: int(v * qa)))
+                img.alpha_composite(q2, (0, 720))
             if cur:
                 act = max([i for i, w in enumerate(cur) if w["t0"] - 0.05 <= t] or [0])
                 key = (id(cur), act)

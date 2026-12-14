@@ -1,0 +1,360 @@
+{
+ "title": "أنا في بيتك",
+ "series": "wara-al-bab",
+ "episode": 3,
+ "format": "wara",
+ "language": "ar",
+ "voice_engine": "file",
+ "summary": "Told in the second person by the monster: a man has secretly lived in the viewer's tiny Seoul studio for three months, sleeping in the gap above the wardrobe. He explains the small things the viewer blamed on himself (missing food, a wet toothbrush, a warm pillow), how he stands by the bed until dawn, and that tonight the viewer is lying awake watching a story on his phone... and he is reading it over his shoulder. Closing question spoken and shown: will you look above your wardrobe tonight?",
+ "style": "Dark gritty Korean horror webtoon panel, thick inked line art, heavy pitch-black shadows, grime and cracks, film grain, oppressive claustrophobic mood, dramatic camera angle, desaturated colours, no text, no letters, no numbers, no logos, no speech bubbles, no watermark",
+ "music": {
+  "mood": "eerie"
+ },
+ "title_lines": [
+  "وراء الباب",
+  "أنا في بيتك"
+ ],
+ "characters": {
+  "Narrator": {
+   "voice": "file"
+  }
+ },
+ "scenes": [
+  {
+   "image": "images/scene01.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "أنتَ لا تعرفُني... لكنّني أعيشُ في شقّتِك منذُ ثلاثةِ أشهُر."
+    }
+   ]
+  },
+  {
+   "image": "images/scene02.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "أنامُ في الفراغِ الضيّقِ فوقَ خزانتِك. أنتَ لا تنظرُ إلى الأعلى أبداً."
+    }
+   ]
+  },
+  {
+   "image": "images/scene03.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "عندما تخرجُ إلى العمل، أنزلُ ببطء... وأعيشُ حياتَك."
+    }
+   ]
+  },
+  {
+   "image": "images/scene04.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "آكلُ من طعامِك قليلاً... فتظنُّ أنّك نسيت."
+    }
+   ]
+  },
+  {
+   "image": "images/scene05.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "أستعملُ فرشاةَ أسنانِك... ثم أُعيدُها مبلَّلة."
+    }
+   ]
+  },
+  {
+   "image": "images/scene06.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "أمسِ، لاحظتَ أنّ وسادتَك دافئة. ضحكتَ... وقلتَ إنّه التعب."
+    }
+   ]
+  },
+  {
+   "image": "images/scene07.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "أحبُّ أن أراكَ نائماً. أحياناً أقفُ بجانبِ سريرِك حتى الفجر."
+    }
+   ]
+  },
+  {
+   "image": "images/scene08.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "مرّةً واحدة، فتحتَ عينيك... ثم أغمضتَهما. ظننتَ أنّه حلم."
+    }
+   ]
+  },
+  {
+   "image": "images/scene09.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "الليلةَ لم تنَم. أنتَ مستلقٍ في الظلام، تُمسكُ هاتفَك..."
+    }
+   ]
+  },
+  {
+   "image": "images/scene10.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "وتشاهدُ قصّةً عن رجلٍ يعيشُ في بيتِ أحدِهم."
+    }
+   ]
+  },
+  {
+   "image": "images/scene11.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "لا تلتفتِ الآن..."
+    }
+   ]
+  },
+  {
+   "image": "images/scene12.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "أنا أقرأُ معك... من فوقِ كتفِك."
+    },
+    {
+     "who": "Narrator",
+     "text": "قُل لي بصراحة... هل ستنظرُ الليلةَ فوقَ خزانتِك؟"
+    }
+   ]
+  }
+ ],
+ "edit": {
+  "preroll": 0.6,
+  "fade_in": 0.0,
+  "end_hold": 2.4,
+  "end_card": 0.0,
+  "crossfade": 0.3,
+  "hard_cuts": [
+   7,
+   12
+  ],
+  "bed_high": false,
+  "bed_gain": -14,
+  "hook_text": "شخص يعيش في بيتك... وأنت لا تعرف",
+  "hook_amber": 2,
+  "hook_sec": 2.8,
+  "outro_text": "تابع وراء الباب... كل باب يخفي حكاية",
+  "outro_sec": 2.4,
+  "question_from": "قُل لي بصراحة",
+  "morning_scene": 0,
+  "pauses": [
+   {
+    "after": "ثلاثةِ أشهُر.",
+    "sec": 0.6
+   },
+   {
+    "after": "إلى الأعلى أبداً.",
+    "sec": 0.5
+   },
+   {
+    "after": "وأعيشُ حياتَك.",
+    "sec": 0.4
+   },
+   {
+    "after": "أنّك نسيت.",
+    "sec": 0.4
+   },
+   {
+    "after": "أُعيدُها مبلَّلة.",
+    "sec": 0.6
+   },
+   {
+    "after": "إنّه التعب.",
+    "sec": 0.5
+   },
+   {
+    "after": "حتى الفجر.",
+    "sec": 0.8
+   },
+   {
+    "after": "أنّه حلم.",
+    "sec": 0.7
+   },
+   {
+    "after": "في بيتِ أحدِهم.",
+    "sec": 1.0
+   },
+   {
+    "after": "لا تلتفتِ الآن...",
+    "sec": 1.4
+   },
+   {
+    "after": "من فوقِ كتفِك.",
+    "sec": 1.2
+   }
+  ],
+  "silence": [
+   {
+    "after": "في بيتِ أحدِهم.",
+    "offset": 0.05,
+    "until": "أنا أقرأُ",
+    "until_offset": -0.1
+   }
+  ],
+  "sfx": [
+   {
+    "sound": "clock",
+    "at": 0.0,
+    "gain": -24,
+    "dur": 9.5,
+    "fade_in": 0.2,
+    "fade_out": 1.5
+   },
+   {
+    "sound": "creak",
+    "on": "أنزلُ ببطء",
+    "offset": 0.0,
+    "gain": -14,
+    "dur": 3.0,
+    "fade_out": 0.8
+   },
+   {
+    "sound": "hum",
+    "on": "آكلُ من",
+    "offset": -0.3,
+    "gain": -24,
+    "dur": 4.0,
+    "fade_in": 0.3,
+    "fade_out": 1.0
+   },
+   {
+    "sound": "drip",
+    "on": "ثم أُعيدُها",
+    "offset": 0.0,
+    "gain": -14,
+    "dur": 3.0,
+    "fade_out": 0.8
+   },
+   {
+    "sound": "clock",
+    "on": "أحبُّ أن أراكَ",
+    "offset": 0.0,
+    "gain": -22,
+    "dur": 8.0,
+    "fade_in": 0.5,
+    "fade_out": 1.5
+   },
+   {
+    "sound": "creak",
+    "on": "أقفُ بجانبِ",
+    "offset": 0.0,
+    "gain": -16,
+    "from": 6.0,
+    "dur": 2.5,
+    "fade_out": 0.8
+   },
+   {
+    "sound": "swell",
+    "on": "أنا أقرأُ",
+    "offset": -0.5,
+    "gain": -16,
+    "fade_in": 0.3,
+    "fade_out": 1.0
+   }
+  ],
+  "moves": [
+   {
+    "z0": 1.15,
+    "z1": 1.0,
+    "cx": 0.5,
+    "cy": 0.35
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.1,
+    "cx": 0.5,
+    "cy": 0.35
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.1,
+    "cx": 0.5,
+    "cy": 0.4
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.12
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.15,
+    "cx": 0.5,
+    "cy": 0.5
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.08
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.15,
+    "cx": 0.5,
+    "cy": 0.45
+   },
+   {
+    "z0": 1.12,
+    "z1": 1.0
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.1
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.15
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.06
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.12,
+    "cx": 0.5,
+    "cy": 0.45
+   }
+  ],
+  "tension": [
+   0.75,
+   0.5,
+   0.4,
+   0.35,
+   0.45,
+   0.4,
+   0.7,
+   0.8,
+   0.6,
+   0.7,
+   0.9,
+   0.95
+  ],
+  "hook_y": 640
+ }
+}

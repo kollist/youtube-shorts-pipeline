@@ -1,0 +1,24 @@
+{
+ "style": "Dark gritty Korean horror webtoon panel, thick inked line art, heavy pitch-black shadows, grime and cracks, film grain, oppressive claustrophobic mood, dramatic camera angle, desaturated colours, no text, no letters, no numbers, no logos, no speech bubbles, no watermark",
+ "bible": {
+  "you": "a Korean man in his late 20s with short neat black hair and a tired ordinary face, wearing a plain white t-shirt and grey sweatpants",
+  "intruder": "an emaciated pale man with long greasy black hair hanging over his face, hollow grey cheeks, wide unblinking bloodshot eyes, cracked lips, dirty grey rags, impossibly long thin limbs and long bony fingers",
+  "flat": "a tiny cramped one-room studio apartment in Seoul: a single bed with a white pillow and grey blanket against the wall, a tall dark wooden wardrobe beside the bed that almost reaches the ceiling with a narrow pitch-black gap between the wardrobe top and the ceiling, a small kitchenette with a mini fridge, a window with half-closed blinds",
+  "night": "night, the room is dark, thin stripes of cold blue city light fall through the blinds, deep black shadows",
+  "day": "daytime, dusty grey daylight through the blinds, the room is empty and quiet"
+ },
+ "scenes": [
+  {"n": 1, "prompt": "low angle from the bed looking up at the top of the tall dark wooden wardrobe in {flat}: in the narrow pitch-black gap between the wardrobe top and the ceiling, two wide unblinking bloodshot eyes and long bony pale fingers gripping the edge, the face of {intruder} barely visible in the dark. {night}"},
+  {"n": 2, "prompt": "high angle point of view from the narrow gap on top of the wardrobe, looking down at {you} asleep in the bed of {flat}, in the near foreground the long bony pale fingers of {intruder} curl over the wardrobe edge. {night}"},
+  {"n": 3, "prompt": "wide shot of {flat}, {day}, nobody in the room, two impossibly long thin pale bare legs with dirty feet hang down slowly from the dark gap on top of the tall wardrobe, dust floating in the light"},
+  {"n": 4, "prompt": "the small kitchenette of {flat}, {day}, the mini fridge door is open and glowing, a long bony pale hand with dirty fingernails reaches in from the side of the frame and takes a piece of food from an open plastic food container"},
+  {"n": 5, "prompt": "close-up of a small dirty bathroom sink in a Korean studio apartment, a single toothbrush standing in a plastic cup, the bristles wet and dripping, one long greasy black hair caught in the bristles, cold harsh light, grime on the tiles"},
+  {"n": 6, "prompt": "{you} sitting on the edge of the bed in {flat} in the evening, one hand pressed on the white pillow, looking down at it with a puzzled uneasy half-smile, warm dim lamp light, the dark wardrobe looming beside the bed with the black gap above it"},
+  {"n": 7, "prompt": "{flat}, {night}, {you} asleep on his back in the bed, and {intruder} stands bent over the bed right beside him, his long hair hanging down, his face only inches from the sleeping man's face, perfectly still"},
+  {"n": 8, "prompt": "extreme close-up of the face of {you} lying in bed in the dark, his eyes wide open in fear, stripes of blue light across his face, at the edge of the frame the dark blurred silhouette of a tall thin figure with long hair. {night}"},
+  {"n": 9, "prompt": "{you} lying awake in the bed of {flat} in total darkness, holding a smartphone above his face, his face lit cold white by the phone screen, wide tired eyes, the dark wardrobe beside him. {night}"},
+  {"n": 10, "prompt": "close-up of a hand holding a smartphone in the dark, the screen shows a dark ink illustration of a tall wardrobe with a black gap above it, no text on the screen, cold white screen glow on the fingers, black background"},
+  {"n": 11, "prompt": "over-the-shoulder shot from just behind {you} lying in bed and looking at the glowing smartphone, we see his shoulder, the back of his head and the bright phone screen, the darkness right behind his shoulder is empty and pitch black. {night}"}
+ ],
+ "masters": {}
+}

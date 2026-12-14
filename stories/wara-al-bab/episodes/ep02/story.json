@@ -1,0 +1,379 @@
+{
+ "title": "الطابق الرابع",
+ "series": "wara-al-bab",
+ "episode": 2,
+ "format": "wara",
+ "language": "ar",
+ "voice_engine": "file",
+ "summary": "Ji-woo, a night-shift nurse, lives in a Korean tower with no 4th floor, yet every night at 4:04 the elevator stops between 3 and 5 on a dark corridor where a woman in a nurse's uniform stands facing the wall, closer each night. She takes the stairs, finds an unnumbered door, and the woman turns: she has Ji-woo's face. Sting: the next day Ji-woo is back at work, but she now stands in the elevator facing the wall.",
+ "style": "Dark gritty Korean horror webtoon panel, thick inked line art, heavy pitch-black shadows, grime and cracks, film grain, oppressive claustrophobic mood, dramatic camera angle, desaturated colours, no text, no letters, no numbers, no speech bubbles, no watermark",
+ "music": {
+  "mood": "eerie"
+ },
+ "title_lines": [
+  "وراء الباب",
+  "الطابق الرابع"
+ ],
+ "characters": {
+  "Narrator": {
+   "voice": "file"
+  }
+ },
+ "scenes": [
+  {
+   "image": "images/scene01.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في عمارةِ جيوو لا يوجدُ طابقٌ رابع... لكنّ المصعدَ يتوقفُ فيه كلَّ ليلة."
+    }
+   ]
+  },
+  {
+   "image": "images/scene02.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في كوريا، الرقمُ أربعة يشبهُ كلمةَ الموت... لذلك تقفزُ الأزرارُ من الثالثِ إلى الخامس."
+    }
+   ]
+  },
+  {
+   "image": "images/scene03.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "جيوو ممرضة، تعودُ كلَّ ليلة في الرابعةِ وأربعِ دقائق."
+    }
+   ]
+  },
+  {
+   "image": "images/scene04.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ الأولى، توقفَ المصعدُ بينَ الثالثِ والخامس. انفتحَ البابُ على ممرٍّ مظلم... ثم انغلق."
+    }
+   ]
+  },
+  {
+   "image": "images/scene05.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ الثانية، رأت في آخرِ الممرّ امرأةً تقفُ ووجهُها إلى الحائط."
+    }
+   ]
+  },
+  {
+   "image": "images/scene06.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ الثالثة، كانت المرأةُ أقرب... وكانت ترتدي زيَّ ممرضة."
+    }
+   ]
+  },
+  {
+   "image": "images/scene07.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "سألت الحارس، فضحك: لا يوجدُ بينَ الثالثِ والخامس... إلا الجدار."
+    }
+   ]
+  },
+  {
+   "image": "images/scene08.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في الليلةِ الرابعة، صعدت على الدَّرَج، تعدُّ الطوابق: واحد... اثنان... ثلاثة..."
+    }
+   ]
+  },
+  {
+   "image": "images/scene09.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "ثم وجدت نفسَها أمامَ بابٍ لا رقمَ عليه."
+    },
+    {
+     "who": "Narrator",
+     "text": "وفي آخرِ الممرّ، كانت المرأةُ تستديرُ ببطء..."
+    }
+   ]
+  },
+  {
+   "image": "images/scene10.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "ولها وجهُ جيوو."
+    }
+   ]
+  },
+  {
+   "image": "images/scene11.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "في اليومِ التالي، عادت جيوو إلى عملِها كالمعتاد. لكنّ زميلتَها لاحظت شيئاً واحداً..."
+    }
+   ]
+  },
+  {
+   "image": "images/scene12.png",
+   "min_seconds": 3,
+   "lines": [
+    {
+     "who": "Narrator",
+     "text": "صارت تقفُ في المصعد... ووجهُها إلى الحائط."
+    }
+   ]
+  }
+ ],
+ "edit": {
+  "preroll": 0.6,
+  "fade_in": 0.0,
+  "end_hold": 2.2,
+  "end_card": 0.0,
+  "crossfade": 0.3,
+  "hard_cuts": [
+   10,
+   12
+  ],
+  "bed_high": false,
+  "bed_gain": -14,
+  "hook_text": "لا يوجد طابق رابع... فأين يتوقف المصعد؟",
+  "hook_amber": 3,
+  "hook_sec": 2.8,
+  "outro_text": "تابع وراء الباب... كل باب يخفي حكاية",
+  "outro_sec": 2.4,
+  "morning_scene": 11,
+  "night_again": true,
+  "pauses": [
+   {
+    "after": "ثم انغلق.",
+    "sec": 0.6
+   },
+   {
+    "after": "ووجهُها إلى الحائط.",
+    "sec": 0.5
+   },
+   {
+    "after": "زيَّ ممرضة.",
+    "sec": 0.7
+   },
+   {
+    "after": "إلا الجدار.",
+    "sec": 0.8
+   },
+   {
+    "after": "ثلاثة...",
+    "sec": 1.4
+   },
+   {
+    "after": "لا رقمَ عليه.",
+    "sec": 0.6
+   },
+   {
+    "after": "وجهُ جيوو.",
+    "sec": 1.2
+   },
+   {
+    "after": "شيئاً واحداً...",
+    "sec": 0.8
+   },
+   {
+    "after": "تستديرُ ببطء...",
+    "sec": 0.9
+   }
+  ],
+  "silence": [
+   {
+    "after": "ثلاثة...",
+    "offset": 0.05,
+    "until": "ثم وجدت",
+    "until_offset": -0.15
+   }
+  ],
+  "sfx": [
+   {
+    "sound": "ding",
+    "at": 0.0,
+    "gain": -8
+   },
+   {
+    "sound": "lift_door",
+    "at": 0.35,
+    "gain": -12,
+    "len": 2.5
+   },
+   {
+    "sound": "ding",
+    "on": "توقفَ المصعدُ",
+    "offset": 0.1,
+    "gain": -8
+   },
+   {
+    "sound": "lift_door",
+    "on": "انفتحَ البابُ",
+    "offset": -0.2,
+    "gain": -10,
+    "len": 2.5
+   },
+   {
+    "sound": "hum",
+    "on": "انفتحَ البابُ",
+    "offset": 0.3,
+    "gain": -22,
+    "dur": 5.0,
+    "fade_in": 0.8,
+    "fade_out": 1.0
+   },
+   {
+    "sound": "lift_door",
+    "on": "ثم انغلق",
+    "offset": -0.3,
+    "gain": -10,
+    "from": 2.6,
+    "len": 2.6
+   },
+   {
+    "sound": "hum",
+    "on": "رأت في آخرِ",
+    "offset": 0.0,
+    "gain": -22,
+    "dur": 9.0,
+    "fade_in": 1.0,
+    "fade_out": 1.5
+   },
+   {
+    "sound": "stairs",
+    "on": "صعدت على",
+    "offset": 0.0,
+    "gain": -6,
+    "len": 6.5,
+    "fade_out": 0.6
+   },
+   {
+    "sound": "hum",
+    "on": "ثم وجدت",
+    "offset": 0.0,
+    "gain": -20,
+    "dur": 8.0,
+    "fade_in": 0.5,
+    "fade_out": 1.0
+   },
+   {
+    "sound": "swell",
+    "on": "تستديرُ ببطء",
+    "offset": -0.8,
+    "gain": -16,
+    "fade_in": 0.6,
+    "fade_out": 1.0
+   },
+   {
+    "sound": "ding",
+    "on": "صارت تقفُ",
+    "offset": -0.4,
+    "gain": -9
+   }
+  ],
+  "moves": [
+   {
+    "z0": 1.12,
+    "z1": 1.0,
+    "cx": 0.5,
+    "cy": 0.55
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.15,
+    "cx": 0.5,
+    "cy": 0.5
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.08
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.12,
+    "cx": 0.5,
+    "cy": 0.45
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.18,
+    "cx": 0.5,
+    "cy": 0.5
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.12,
+    "cx": 0.5,
+    "cy": 0.5
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.06
+   },
+   {
+    "z0": 1.08,
+    "z1": 1.0,
+    "pan": 0.05
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.15,
+    "cx": 0.5,
+    "cy": 0.45
+   },
+   {
+    "z0": 1.25,
+    "z1": 1.05,
+    "cx": 0.5,
+    "cy": 0.3
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.06,
+    "xfade": 0.7
+   },
+   {
+    "z0": 1.0,
+    "z1": 1.12,
+    "cx": 0.45,
+    "cy": 0.5
+   }
+  ],
+  "tension": [
+   0.7,
+   0.3,
+   0.25,
+   0.5,
+   0.6,
+   0.75,
+   0.3,
+   0.7,
+   0.85,
+   0.95,
+   0.15,
+   0.8
+  ]
+ }
+}

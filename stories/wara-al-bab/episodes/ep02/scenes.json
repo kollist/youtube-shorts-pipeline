@@ -1,0 +1,23 @@
+{
+ "style": "Dark gritty Korean horror webtoon panel, thick inked line art, heavy pitch-black shadows, grime and cracks, film grain, oppressive claustrophobic mood, dramatic camera angle, desaturated colours, no text, no letters, no numbers, no speech bubbles, no watermark",
+ "bible": {
+  "jiwoo": "Ji-woo, a slim Korean woman in her late 20s with straight black hair tied in a low ponytail, a pale tired face, dark eyes, wearing navy blue nurse scrubs and white sneakers",
+  "double": "a slim woman with straight black hair tied in a low ponytail, wearing navy blue nurse scrubs and white sneakers, standing perfectly still with her face almost touching the wall, seen only from behind",
+  "elevator": "an old narrow apartment elevator with scratched brushed-steel walls, a stained floor and one flickering fluorescent panel light in the ceiling",
+  "corridor": "a narrow interior corridor of an old 1980s Korean apartment block: stained cracked grey concrete walls, a cracked concrete floor, dark green steel apartment doors on both sides, one long fluorescent tube on the ceiling giving harsh sickly green-white light",
+  "night": "4 a.m., harsh green-white fluorescent light, deep black shadows everywhere else"
+ },
+ "scenes": [
+  {"n": 2, "prompt": "extreme close-up of an old elevator button panel on a scratched brushed-steel wall: a single vertical column of six round worn metal buttons, completely blank with no numbers, one button glowing faintly, cold fluorescent light, scratches and grime"},
+  {"n": 3, "prompt": "{jiwoo}, exhausted after a night shift, leaning against the wall inside {elevator}, holding a small bag, eyes half closed, medium shot at eye level. {night}"},
+  {"n": 4, "prompt": "seen from inside {elevator} from behind {jiwoo}, the steel elevator doors have slid open onto a pitch-black corridor, only darkness and the faint edge of cracked concrete walls beyond the doors, she stands frozen. {night}"},
+  {"n": 5, "prompt": "long shot from inside the open elevator looking down {corridor}, very dark, at the far end of the corridor stands {double}. {night}"},
+  {"n": 6, "prompt": "from inside the open elevator looking out at {corridor}, only a few metres from the elevator doors stands {double}, the fluorescent tube flickers above her. {night}"},
+  {"n": 7, "prompt": "a heavy-set middle-aged Korean security guard in a grey uniform and cap sitting in a small cluttered lobby guard booth at night, laughing with his mouth open, a small desk lamp and old monitors around him, fluorescent light, seen through the booth window"},
+  {"n": 8, "prompt": "high angle looking down a narrow concrete stairwell of an old Korean apartment block at night, {jiwoo} climbing the stairs, hand on the metal railing, looking up nervously. On the landing behind her, a dark green steel apartment door with a dead dry potted plant beside it. Harsh green-white fluorescent light, deep shadows"},
+  {"n": 9, "prompt": "a dark green steel apartment door at the end of the stairs, centred, with no number and no nameplate, only a blank rectangle of cleaner paint where a number used to be, cracked concrete walls, harsh green-white fluorescent light, deep shadows, nobody there"},
+  {"n": 11, "prompt": "a bright clean hospital corridor in the morning, a young Korean nurse in light blue scrubs stands holding a clipboard and looks with a puzzled worried expression at something off-screen, soft daylight, calm, few shadows"},
+  {"n": 12, "prompt": "inside {elevator}, morning, seen from the elevator doors: {double}, in the corner of the elevator, while the other passengers' shadows stand normally facing the doors, cold harsh light"}
+ ],
+ "masters": {"jiwoo_portrait": "close-up portrait of {jiwoo}, looking straight at the viewer with a blank tired expression, plain dark background, cold fluorescent light from above"}
+}
